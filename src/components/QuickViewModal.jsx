@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { X, Heart, ShoppingBag, Check } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export default function QuickViewModal({ product, onClose, onAddToCart }) {
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
@@ -24,7 +25,7 @@ export default function QuickViewModal({ product, onClose, onAddToCart }) {
     if (Array.isArray(product.variants) && product.variants.length > 0) {
       product.variants.forEach((v) => { if (v.size && !list.includes(v.size)) list.push(v.size); });
     }
-    return list.length > 0 ? list : ['S', 'M', 'L', 'XL'];
+    return list;
   })();
 
   // Stock check for active color and selected size
@@ -129,30 +130,43 @@ export default function QuickViewModal({ product, onClose, onAddToCart }) {
               </div>
             </div>
 
-            {/* Size Selector */}
+            {/* Size Selector (Single unified box with no gap and smooth sliding indicator) */}
             <div className="mt-6">
               <label className="text-xs font-bold text-gray-300 uppercase tracking-wider block mb-2">
                 Size: <span className="text-white">{selectedSize}</span>
               </label>
-              <div className="flex items-center space-x-2">
+              <div className="inline-flex items-center p-1 bg-neutral-950 border border-white/20 relative">
                 {availableSizes.map((size) => {
                   const inStock = getIsSizeInStock(size);
+                  const isSelected = selectedSize === size;
                   return (
                     <button
                       key={size}
                       type="button"
                       disabled={!inStock}
                       onClick={() => setSelectedSize(size)}
-                      className={`w-10 h-10 rounded-lg text-xs font-bold transition-all border ${
+                      className={`relative min-w-[44px] h-9 px-3 flex items-center justify-center text-xs font-mono font-bold tracking-widest uppercase transition-colors z-10 select-none ${
                         !inStock
-                          ? 'bg-neutral-950/40 text-neutral-600 border-white/5 cursor-not-allowed line-through opacity-30 select-none'
-                          : selectedSize === size
-                          ? 'bg-white text-black border-white cursor-pointer'
-                          : 'bg-white/5 text-gray-300 border-white/10 hover:border-white/30 cursor-pointer'
+                          ? 'text-neutral-600 cursor-not-allowed line-through opacity-30'
+                          : isSelected
+                          ? 'text-black font-black cursor-pointer'
+                          : 'text-neutral-300 hover:text-white cursor-pointer'
                       }`}
                       title={!inStock ? `${size} is out of stock` : `Select ${size}`}
                     >
-                      {size}
+                      {isSelected && (
+                        <motion.div
+                          layoutId="quickViewSizeSlide"
+                          className="absolute inset-0 bg-white shadow-sm z-0"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 450,
+                            damping: 35,
+                            mass: 0.8,
+                          }}
+                        />
+                      )}
+                      <span className="relative z-10">{size}</span>
                     </button>
                   );
                 })}

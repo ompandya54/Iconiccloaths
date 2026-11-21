@@ -16,6 +16,7 @@ import {
   Package,
   Loader2,
   ChevronDown,
+  AlertCircle,
 } from 'lucide-react';
 import ImageCropModal from './ImageCropModal';
 import { uploadImageFile } from '@/app/api/uploadapi';
@@ -206,7 +207,7 @@ export default function ProductForm({
     description: '',
     image: '',
     images: [],
-    hasVariants: false,
+    hasVariants: true,
     variants: [],
     isActive: true,
     isBestseller: false,
@@ -217,6 +218,29 @@ export default function ProductForm({
   // File Upload & Sharp Crop State
   const primaryFileInputRef = useRef(null);
   const galleryFileInputRef = useRef(null);
+
+  // Modern Styled Popup Modal (Replaces native browser alert)
+  const [popupModal, setPopupModal] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'warning', // 'warning' | 'error' | 'info' | 'success'
+    confirmText: 'Understood',
+  });
+
+  const showPopup = (message, title = 'Attention Required', type = 'warning', confirmText = 'Understood') => {
+    setPopupModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+      confirmText,
+    });
+  };
+
+  const closePopup = () => {
+    setPopupModal((prev) => ({ ...prev, isOpen: false }));
+  };
 
   const [cropModal, setCropModal] = useState({
     isOpen: false,
@@ -244,6 +268,103 @@ export default function ProductForm({
         setThemes((prev) => [product.theme, ...prev]);
       }
 
+      // 1. Extract or smartly detect colorways from existing product
+      let loadedColorways = [];
+
+      // A. Extract from product.colors if available
+      if (Array.isArray(product.colors) && product.colors.length > 0) {
+        loadedColorways = product.colors.map((c) => {
+          if (typeof c === 'string') {
+            const trimmedLower = c.trim().toLowerCase();
+            return {
+              name: c,
+              hex: COMMON_COLOR_MAP[trimmedLower] || (trimmedLower.includes('white') ? '#ffffff' : '#0a0a0c'),
+              image: '',
+            };
+          }
+          const cNameLower = (c.name || '').trim().toLowerCase();
+          return {
+            name: c.name || 'Pure White',
+            hex: c.hex ? (c.hex.startsWith('#') ? c.hex : `#${c.hex}`) : (COMMON_COLOR_MAP[cNameLower] || (cNameLower.includes('white') ? '#ffffff' : '#0a0a0c')),
+            image: c.image || '',
+          };
+        }).filter((cw) => cw.name && cw.name.toLowerCase() !== 'default');
+      }
+
+      // B. Extract any distinct colors from product.variants
+      if (Array.isArray(product.variants) && product.variants.length > 0) {
+        const variantColors = [...new Set(product.variants.map((v) => v.color).filter((col) => col && col !== 'Default'))];
+        variantColors.forEach((vc) => {
+          if (!loadedColorways.some((cw) => cw.name.toLowerCase() === vc.toLowerCase())) {
+            const matchVariant = product.variants.find((v) => (v.color || '').toLowerCase() === vc.toLowerCase());
+            const vcLower = vc.trim().toLowerCase();
+            loadedColorways.push({
+              name: vc,
+              hex: COMMON_COLOR_MAP[vcLower] || (vcLower.includes('white') ? '#ffffff' : '#0a0a0c'),
+              image: matchVariant?.image || '',
+            });
+          }
+        });
+      }
+
+      // C. Smart Auto-Detection if no colorway was recorded (e.g. existing product created without variants)
+      if (loadedColorways.length === 0) {
+        const nameLower = (product.name || '').toLowerCase();
+        let fallbackColorName = 'Pitch Black';
+        let fallbackHex = '#0a0a0c';
+
+        if (nameLower.includes('white') || nameLower.includes('pure')) {
+          fallbackColorName = 'Pure White';
+          fallbackHex = '#ffffff';
+        } else if (nameLower.includes('grey') || nameLower.includes('gray') || nameLower.includes('acid')) {
+          fallbackColorName = 'Acid Grey';
+          fallbackHex = '#71717a';
+        } else if (nameLower.includes('charcoal')) {
+          fallbackColorName = 'Vintage Charcoal';
+          fallbackHex = '#27272a';
+        } else if (nameLower.includes('blue') || nameLower.includes('navy')) {
+          fallbackColorName = 'Slate Blue';
+          fallbackHex = '#334155';
+        } else if (nameLower.includes('red') || nameLower.includes('crimson')) {
+          fallbackColorName = 'Crimson Red';
+          fallbackHex = '#dc2626';
+        } else if (nameLower.includes('green') || nameLower.includes('forest')) {
+          fallbackColorName = 'Forest Green';
+          fallbackHex = '#166534';
+        } else if (nameLower.includes('sand') || nameLower.includes('beige')) {
+          fallbackColorName = 'Sand Dune';
+          fallbackHex = '#d6c7a1';
+        }
+
+        loadedColorways.push({
+          name: fallbackColorName,
+          hex: fallbackHex,
+          image: product.image || initialImages[0] || '',
+        });
+      }
+
+      const primaryColorName = loadedColorways[0]?.name || 'Pitch Black';
+
+      // 2. Map variants so no variant has 'Default' color, binding them cleanly to real colorways
+      const mappedVariants = (Array.isArray(product.variants) && product.variants.length > 0)
+        ? product.variants.map((v) => {
+            const assignedColor = (!v.color || v.color === 'Default') ? primaryColorName : v.color;
+            return {
+              size: v.size || 'M',
+              color: assignedColor,
+              price: v.price !== undefined ? String(v.price) : String(product.price || ''),
+              stock: v.stock !== undefined ? v.stock : 20,
+              sku: v.sku || `${product.name || 'PROD'}-${assignedColor.substring(0, 3)}-${v.size || 'M'}`.toUpperCase().replace(/\s+/g, '-'),
+            };
+          })
+        : ['S', 'M', 'L', 'XL'].map((s) => ({
+            size: s,
+            color: primaryColorName,
+            price: String(product.price || ''),
+            stock: 25,
+            sku: `${product.name || 'PROD'}-${primaryColorName.substring(0, 3)}-${s}`.toUpperCase().replace(/\s+/g, '-'),
+          }));
+
       setFormData({
         name: product.name || '',
         category: product.category || 'Oversized Tees',
@@ -258,87 +379,24 @@ export default function ProductForm({
         description: product.description || '',
         image: product.image || initialImages[0] || '',
         images: initialImages,
-        hasVariants: Boolean(product.hasVariants || (product.variants && product.variants.length > 0)),
-        variants: Array.isArray(product.variants) && product.variants.length > 0
-          ? product.variants.map((v) => ({
-              size: v.size || 'M',
-              color: v.color || 'Default',
-              price: v.price !== undefined ? String(v.price) : String(product.price || ''),
-              stock: v.stock !== undefined ? v.stock : 20,
-              sku: v.sku || '',
-            }))
-          : [
-              { size: 'S', color: 'Default', price: String(product.price || ''), stock: 20 },
-              { size: 'M', color: 'Default', price: String(product.price || ''), stock: 30 },
-              { size: 'L', color: 'Default', price: String(product.price || ''), stock: 25 },
-              { size: 'XL', color: 'Default', price: String(product.price || ''), stock: 15 },
-            ],
+        hasVariants: true,
+        variants: mappedVariants,
         isActive: product.isActive !== false,
         isBestseller: Boolean(product.isBestseller),
         isFeatured: Boolean(product.isFeatured),
         isNewArrival: product.isNewArrival !== false,
       });
 
-      // Populate active colorways from existing product
-      if (Array.isArray(product.colors) && product.colors.length > 0) {
-        const loadedColorways = product.colors.map((c) => {
-          if (typeof c === 'string') {
-            const trimmedLower = c.trim().toLowerCase();
-            return {
-              name: c,
-              hex: COMMON_COLOR_MAP[trimmedLower] || (trimmedLower.includes('white') ? '#ffffff' : '#0a0a0c'),
-              image: '',
-            };
-          }
-          const cNameLower = (c.name || '').trim().toLowerCase();
-          return {
-            name: c.name || 'Default',
-            hex: c.hex ? (c.hex.startsWith('#') ? c.hex : `#${c.hex}`) : (COMMON_COLOR_MAP[cNameLower] || (cNameLower.includes('white') ? '#ffffff' : '#0a0a0c')),
-            image: c.image || '',
-          };
+      setActiveColorways(loadedColorways);
+
+      // Sync loaded colors to availableColorAttributes
+      setAvailableColorAttributes((prev) => {
+        const map = new Map(prev.map((a) => [a.name.toLowerCase(), a]));
+        loadedColorways.forEach((cw) => {
+          map.set(cw.name.toLowerCase(), { name: cw.name, value: cw.hex || '#0a0a0c' });
         });
-
-        // Include any additional colors present in variants
-        if (Array.isArray(product.variants) && product.variants.length > 0) {
-          const variantColors = [...new Set(product.variants.map((v) => v.color).filter((col) => col && col !== 'Default'))];
-          variantColors.forEach((vc) => {
-            if (!loadedColorways.some((cw) => cw.name.toLowerCase() === vc.toLowerCase())) {
-              const matchVariant = product.variants.find((v) => (v.color || '').toLowerCase() === vc.toLowerCase());
-              const vcLower = vc.trim().toLowerCase();
-              loadedColorways.push({
-                name: vc,
-                hex: COMMON_COLOR_MAP[vcLower] || (vcLower.includes('white') ? '#ffffff' : '#0a0a0c'),
-                image: matchVariant?.image || '',
-              });
-            }
-          });
-        }
-
-        setActiveColorways(loadedColorways);
-
-        // Sync loaded colors to availableColorAttributes
-        setAvailableColorAttributes((prev) => {
-          const map = new Map(prev.map((a) => [a.name.toLowerCase(), a]));
-          loadedColorways.forEach((cw) => {
-            map.set(cw.name.toLowerCase(), { name: cw.name, value: cw.hex || '#0a0a0c' });
-          });
-          return Array.from(map.values());
-        });
-      } else if (Array.isArray(product.variants) && product.variants.length > 0) {
-        const existColors = [...new Set(product.variants.map((v) => v.color).filter((c) => c && c !== 'Default'))];
-        if (existColors.length > 0) {
-          const loadedColorways = existColors.map((cName) => {
-            const matchVariant = product.variants.find((v) => (v.color || '').toLowerCase() === cName.toLowerCase());
-            const cLower = cName.trim().toLowerCase();
-            return {
-              name: cName,
-              hex: COMMON_COLOR_MAP[cLower] || (cLower.includes('white') ? '#ffffff' : '#0a0a0c'),
-              image: matchVariant?.image || '',
-            };
-          });
-          setActiveColorways(loadedColorways);
-        }
-      }
+        return Array.from(map.values());
+      });
     }
   }, [product]);
 
@@ -390,11 +448,11 @@ export default function ProductForm({
 
         setCropModal({ isOpen: false, imageSrc: null, target: 'primary', aspect: 1 });
       } else {
-        alert(res?.message || 'Failed to upload image to Cloudinary');
+        showPopup(res?.message || 'Failed to upload image to Cloudinary', 'Upload Failed', 'error');
       }
     } catch (err) {
       console.error('Image upload failed:', err);
-      alert('Network error while uploading image');
+      showPopup('Network error occurred while uploading image. Please try again.', 'Upload Error', 'error');
     } finally {
       setIsUploadingImage(false);
     }
@@ -427,11 +485,28 @@ export default function ProductForm({
   };
 
   const handleAddVariantRow = () => {
+    const targetColor = activeColorways[0]?.name;
+    if (!targetColor) {
+      handleAddColorway('Pitch Black');
+      return;
+    }
+    const defaultSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+    const existingSizes = formData.variants
+      .filter((v) => (v.color || '').toLowerCase() === targetColor.toLowerCase())
+      .map((v) => (v.size || '').toUpperCase());
+    const nextSize = defaultSizes.find((s) => !existingSizes.includes(s)) || 'XXL';
+
     setFormData((prev) => ({
       ...prev,
       variants: [
         ...prev.variants,
-        { size: 'L', color: 'Default', price: formData.price || '', stock: 20 },
+        {
+          size: nextSize,
+          color: targetColor,
+          price: formData.price || '1899',
+          stock: 20,
+          sku: `${formData.name || 'PROD'}-${targetColor.substring(0, 3)}-${nextSize}`.toUpperCase().replace(/\s+/g, '-'),
+        },
       ],
     }));
   };
@@ -453,7 +528,7 @@ export default function ProductForm({
     if (!trimmed) return;
 
     if (activeColorways.some((cw) => cw.name.toLowerCase() === trimmed.toLowerCase())) {
-      alert(`Colorway "${trimmed}" is already added!`);
+      showPopup(`Colorway "${trimmed}" is already added to the list below.`, 'Colorway Exists', 'info');
       return;
     }
 
@@ -521,11 +596,11 @@ export default function ProductForm({
           images: prev.images.includes(uploadedUrl) ? prev.images : [...prev.images, uploadedUrl],
         }));
       } else {
-        alert(res?.message || 'Failed to upload image for colorway');
+        showPopup(res?.message || 'Failed to upload image for colorway', 'Upload Failed', 'error');
       }
     } catch (err) {
       console.error('Colorway image upload error:', err);
-      alert('Network error while uploading colorway image');
+      showPopup('Network error while uploading colorway image. Please try again.', 'Upload Error', 'error');
     } finally {
       setUploadingColorway('');
     }
@@ -733,8 +808,14 @@ export default function ProductForm({
   // Form Submit
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) return alert('Please enter Product Name / Design Name');
-    if (!formData.price) return alert('Please enter Product Price');
+    if (!formData.name.trim()) {
+      showPopup('Please enter a Product Name / Design Name before saving.', 'Name Required', 'warning');
+      return;
+    }
+    if (!formData.price) {
+      showPopup('Please enter the standard Product Price before saving.', 'Price Required', 'warning');
+      return;
+    }
 
     // Silent Background Slug Generation (Clean lowercase with hyphens)
     const autoSlug = formData.name
@@ -747,15 +828,22 @@ export default function ProductForm({
     const primaryImg = formData.image || formData.images[0] || '/images/prod_minimal.jpg';
     const allImages = formData.images.length > 0 ? formData.images : [primaryImg];
 
-    // Calculate total stock from variants if enabled
-    const totalStock = formData.hasVariants && formData.variants.length > 0
-      ? formData.variants.reduce((acc, curr) => acc + (Number(curr.stock) || 0), 0)
-      : (Number(formData.stock) || 50);
+    // Validate that at least 1 colorway and sizes with stock are configured
+    if (activeColorways.length === 0) {
+      showPopup('Please add at least one Colorway (e.g. Pure White, Pitch Black) to save this product.', 'Colorway Required', 'warning');
+      return;
+    }
 
-    // Filter valid variant sizes
-    const availableSizes = formData.hasVariants && formData.variants.length > 0
-      ? [...new Set(formData.variants.map((v) => v.size).filter(Boolean))]
-      : STANDARD_SIZES.slice(1, 5);
+    // Filter valid variant sizes - ONLY real sizes configured by admin
+    const availableSizes = [...new Set(formData.variants.map((v) => v.size).filter(Boolean))];
+
+    if (formData.variants.length === 0 || availableSizes.length === 0) {
+      showPopup('Please enable at least one size (e.g. S, M, L) and set stock units for your colorway.', 'Variants Required', 'warning');
+      return;
+    }
+
+    // Calculate total stock directly from variants
+    const totalStock = formData.variants.reduce((acc, curr) => acc + (Number(curr.stock) || 0), 0);
 
     const discountPercent = formData.originalPrice && Number(formData.originalPrice) > Number(formData.price)
       ? Math.round(((Number(formData.originalPrice) - Number(formData.price)) / Number(formData.originalPrice)) * 100)
@@ -810,16 +898,14 @@ export default function ProductForm({
       images: allImages,
       colors: payloadColors,
       sizes: availableSizes,
-      hasVariants: formData.hasVariants,
-      variants: formData.hasVariants
-        ? formData.variants.map((v) => ({
-            size: v.size,
-            color: v.color || 'Default',
-            price: Number(v.price) || Number(formData.price),
-            stock: Number(v.stock) || 0,
-            sku: v.sku || `${autoSlug}-${v.color || 'DEF'}-${v.size}`.toUpperCase().replace(/\s+/g, '-'),
-          }))
-        : [],
+      hasVariants: true,
+      variants: formData.variants.map((v) => ({
+        size: v.size,
+        color: v.color || 'Default',
+        price: Number(v.price) || Number(formData.price),
+        stock: Number(v.stock) || 0,
+        sku: v.sku || `${autoSlug}-${v.color || 'DEF'}-${v.size}`.toUpperCase().replace(/\s+/g, '-'),
+      })),
       isActive: formData.isActive,
       isBestseller: formData.isBestseller,
       isFeatured: formData.isFeatured,
@@ -1111,19 +1197,22 @@ export default function ProductForm({
                 />
               </div>
 
-              {/* Total Stock / Inventory */}
+              {/* Total Stock / Inventory (Auto-calculated from variants) */}
               <div>
-                <label className="block font-bold text-slate-800 mb-1.5">
-                  Total Stock Inventory
+                <label className="block font-bold text-slate-800 mb-1.5 flex items-center justify-between">
+                  <span>Total Stock Inventory</span>
+                  <span className="text-[10px] text-blue-600 font-bold bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
+                    Auto-sum from variants
+                  </span>
                 </label>
-                <input
-                  type="number"
-                  placeholder="Enter total units"
-                  value={formData.stock}
-                  onChange={(e) => handleChange('stock', e.target.value)}
-                  min={0}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-900 placeholder-slate-400 outline-none focus:border-blue-500 font-medium"
-                />
+                <div className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-900 font-bold flex items-center justify-between">
+                  <span className="font-mono text-base text-slate-900">
+                    {formData.variants.reduce((acc, curr) => acc + (Number(curr.stock) || 0), 0)} units
+                  </span>
+                  <span className="text-xs text-slate-500 font-normal">
+                    across {formData.variants.length} variant{formData.variants.length === 1 ? '' : 's'}
+                  </span>
+                </div>
               </div>
 
               {/* Fit Style with + Button */}
@@ -1235,39 +1324,30 @@ export default function ProductForm({
             </div>
 
             {/* ======================================================== */}
-            {/* PRODUCT VARIANTS MATRIX (DIFFERENT SIZE & PRICE PER SIZE)*/}
+            {/* PRODUCT VARIANTS MATRIX (MANDATORY COLOR, SIZE & STOCK) */}
             {/* ======================================================== */}
             <div className="pt-4 border-t border-slate-200 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="checkbox"
-                    id="hasVariants"
-                    checked={formData.hasVariants}
-                    onChange={(e) => handleChange('hasVariants', e.target.checked)}
-                    className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
-                  />
-                  <label htmlFor="hasVariants" className="text-xs font-bold text-slate-900 cursor-pointer">
-                    Enable Variants (Different Size, Individual Price & Stock per Size)
-                  </label>
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                    Colorways, Sizes & Stock Inventory Matrix <span className="text-rose-500">*</span>
+                  </span>
                 </div>
 
-                {formData.hasVariants && (
-                  <div className="flex items-center space-x-2">
-                    <button
-                      type="button"
-                      onClick={handleAddVariantRow}
-                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-bold flex items-center space-x-1 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Row</span>
-                    </button>
-                  </div>
-                )}
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={handleAddVariantRow}
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-bold flex items-center space-x-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Custom Row</span>
+                  </button>
+                </div>
               </div>
 
-              {formData.hasVariants && (
-                <div className="space-y-5">
+              <div className="space-y-5">
                   {/* Top Bar: Colorways Overview & Add New Colorway */}
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1389,16 +1469,70 @@ export default function ProductForm({
 
                   {/* List of Dedicated Colorway Cards (Pattern B) */}
                   {activeColorways.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-300 rounded-2xl">
-                      <p className="text-sm font-bold text-slate-700 mb-1">No Colorways Added Yet</p>
-                      <p className="text-xs text-slate-500 mb-4">Click any color pill above or type a custom color to create your first colorway.</p>
-                      <button
-                        type="button"
-                        onClick={() => handleAddColorway('Pitch Black')}
-                        className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all cursor-pointer"
-                      >
-                        + Add Pitch Black (Default)
-                      </button>
+                    <div className="p-8 text-center bg-gradient-to-b from-slate-50 to-white border-2 border-dashed border-slate-300 rounded-2xl shadow-xs">
+                      <div className="w-12 h-12 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3 border border-blue-100 shadow-2xs">
+                        <Sparkles className="w-6 h-6" />
+                      </div>
+                      <h4 className="text-sm font-bold text-slate-900 mb-1">Select or Add Your Product Colorway</h4>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto mb-5 font-medium">
+                        Click any popular streetwear preset below to instantly generate standard sizes (S, M, L, XL) with custom pricing and inventory:
+                      </p>
+
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-2xl mx-auto mb-6">
+                        {[
+                          { name: 'Pure White', hex: '#ffffff', border: 'border-slate-300' },
+                          { name: 'Pitch Black', hex: '#0a0a0c' },
+                          { name: 'Vintage Charcoal', hex: '#27272a' },
+                          { name: 'Acid Grey', hex: '#71717a' },
+                          { name: 'Slate Blue', hex: '#334155' },
+                          { name: 'Crimson Red', hex: '#dc2626' },
+                          { name: 'Forest Green', hex: '#166534' },
+                        ].map((preset) => (
+                          <button
+                            key={preset.name}
+                            type="button"
+                            onClick={() => handleAddColorway(preset.name, preset.hex)}
+                            className="flex items-center space-x-2 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-400 rounded-xl text-xs font-bold text-slate-800 transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
+                          >
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border ${preset.border || 'border-black/20'} shadow-2xs flex-shrink-0`}
+                              style={{ backgroundColor: preset.hex }}
+                            />
+                            <span>+ {preset.name} (S - XL)</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="inline-flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl border border-slate-200">
+                        <input
+                          type="text"
+                          placeholder="Or type custom color name..."
+                          value={customColorInput}
+                          onChange={(e) => setCustomColorInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddColorway(customColorInput, customColorHex);
+                            }
+                          }}
+                          className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none w-48 focus:border-blue-500"
+                        />
+                        <div className="relative w-6 h-6 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0 cursor-pointer" title="Pick color">
+                          <input
+                            type="color"
+                            value={customColorHex}
+                            onChange={(e) => setCustomColorHex(e.target.value)}
+                            className="absolute -top-2 -left-2 w-10 h-10 cursor-pointer"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleAddColorway(customColorInput, customColorHex)}
+                          className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
+                        >
+                          Add Custom Color
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -1701,10 +1835,58 @@ export default function ProductForm({
                           </div>
                         );
                       })}
+
+                      {/* Quick Add Another Colorway Bar */}
+                      <div className="p-4 bg-slate-50/90 border border-dashed border-slate-300 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-bold text-slate-800 whitespace-nowrap">+ Add Another Colorway:</span>
+                          <div className="flex flex-wrap gap-1.5 items-center">
+                            {availableColorAttributes
+                              .filter((a) => !activeColorways.some((cw) => cw.name.toLowerCase() === a.name.toLowerCase()))
+                              .slice(0, 5)
+                              .map((attr) => (
+                                <button
+                                  key={attr.name}
+                                  type="button"
+                                  onClick={() => handleAddColorway(attr.name, attr.value)}
+                                  className="flex items-center space-x-1.5 px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-700 transition-all cursor-pointer shadow-2xs"
+                                >
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full border border-black/15 flex-shrink-0"
+                                    style={{ backgroundColor: attr.value || '#0a0a0a' }}
+                                  />
+                                  <span>+ {attr.name}</span>
+                                </button>
+                              ))}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center space-x-1.5 flex-shrink-0">
+                          <input
+                            type="text"
+                            placeholder="Custom color..."
+                            value={customColorInput}
+                            onChange={(e) => setCustomColorInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleAddColorway(customColorInput, customColorHex);
+                              }
+                            }}
+                            className="w-28 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-800 placeholder-slate-400 outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddColorway(customColorInput, customColorHex)}
+                            className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs"
+                          >
+                            Add
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
-              )}
             </div>
 
             {/* Status & Placement Curation Flags (All 4 Flags) */}
@@ -1852,6 +2034,39 @@ export default function ProductForm({
         onClose={() => setCropModal({ isOpen: false, imageSrc: null, target: 'primary', aspect: 1 })}
         onCropComplete={handleCropComplete}
       />
+
+      {/* 5. MODERN CUSTOM POPUP MODAL (Replaces native browser alert) */}
+      {popupModal.isOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-sm w-full p-6 text-center transform transition-all scale-100 animate-in zoom-in-95 duration-200">
+            <div className={`mx-auto w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-xs ${
+              popupModal.type === 'error'
+                ? 'bg-rose-50 text-rose-600 border border-rose-200/80'
+                : popupModal.type === 'info'
+                ? 'bg-blue-50 text-blue-600 border border-blue-200/80'
+                : 'bg-amber-50 text-amber-600 border border-amber-200/80'
+            }`}>
+              <AlertCircle className="w-7 h-7 stroke-[2.2]" />
+            </div>
+
+            <h3 className="text-base font-extrabold text-slate-900 tracking-tight mb-2">
+              {popupModal.title}
+            </h3>
+
+            <p className="text-xs text-slate-600 leading-relaxed mb-6 font-medium px-2">
+              {popupModal.message}
+            </p>
+
+            <button
+              type="button"
+              onClick={closePopup}
+              className="w-full py-3 px-5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs font-bold tracking-wide uppercase rounded-xl transition-all shadow-md hover:shadow-lg cursor-pointer"
+            >
+              {popupModal.confirmText || 'Understood'}
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

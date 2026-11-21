@@ -6,6 +6,7 @@ import Link from 'next/link';
 import QuickViewModal from '@/components/QuickViewModal';
 import { getProductById, getProducts, getRelatedProducts } from '@/app/api/productapi';
 import { useCart } from '@/context/CartContext';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Star,
   Heart,
@@ -17,7 +18,12 @@ import {
   Check,
   ArrowLeft,
   Info,
-  ChevronDown
+  ChevronDown,
+  ShieldCheck,
+  Sparkles,
+  Truck,
+  RefreshCw,
+  CheckCircle2
 } from 'lucide-react';
 
 export default function ProductDetailPage() {
@@ -40,7 +46,10 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState('');
   const [isWishlisted, setIsWishlisted] = useState(false);
-  const [activeTab, setActiveTab] = useState('specs');
+  const [openAccordion, setOpenAccordion] = useState('care');
+  const toggleAccordion = (id) => {
+    setOpenAccordion((prev) => (prev === id ? null : id));
+  };
 
   // Modals
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
@@ -336,10 +345,16 @@ export default function ProductDetailPage() {
   }
   const images = rawImages.length > 0 ? rawImages : [product?.image || '/images/prod_minimal.jpg'];
 
+  const effectiveOriginalPrice = activeVariant?.originalPrice
+    ? Number(activeVariant.originalPrice)
+    : product?.originalPrice
+    ? Number(product.originalPrice)
+    : 0;
+
   const discountPercent =
-    product?.originalPrice && Number(product.originalPrice) > currentPrice
-      ? Math.round(((Number(product.originalPrice) - currentPrice) / Number(product.originalPrice)) * 100)
-      : 15;
+    effectiveOriginalPrice > currentPrice
+      ? Math.round(((effectiveOriginalPrice - currentPrice) / effectiveOriginalPrice) * 100)
+      : (Number(activeVariant?.discount) || Number(product?.discount) || 0);
 
   if (loading) {
     return (
@@ -371,6 +386,55 @@ export default function ProductDetailPage() {
       </div>
     );
   }
+
+  const faqItems = [
+    {
+      id: 'care',
+      title: 'Wash & Garment Care Guide',
+      content: (
+        <ul className="space-y-1.5 list-disc list-inside text-neutral-300 text-xs font-light">
+          <li>Machine wash cold inside out with like colors (30°C max recommended).</li>
+          <li>Use mild liquid detergent. Avoid harsh bleaching agents or fabric softeners.</li>
+          <li>Do not tumble dry high heat. Dry flat in natural shade to preserve silhouette.</li>
+          <li>Warm iron inside out only. Never apply direct iron over puff or screen prints.</li>
+        </ul>
+      ),
+    },
+    {
+      id: 'shipping',
+      title: 'Shipping & Delivery Timelines',
+      content: (
+        <div className="space-y-1.5 text-xs font-light text-neutral-300">
+          <p>• <strong>Order Dispatch:</strong> Carefully inspected and dispatched within 24-48 business hours.</p>
+          <p>• <strong>Metro Cities:</strong> Express delivery arrives in 2 to 4 business days.</p>
+          <p>• <strong>Rest of India:</strong> Standard reliable delivery within 4 to 6 business days.</p>
+          <p>• Real-time live SMS & WhatsApp tracking links are dispatched the moment your package leaves our hub.</p>
+        </div>
+      ),
+    },
+    {
+      id: 'returns',
+      title: 'Returns & 7-Day Exchange Policy',
+      content: (
+        <div className="space-y-1.5 text-xs font-light text-neutral-300">
+          <p>• We offer a 100% hassle-free 7-day exchange window from the date of delivery.</p>
+          <p>• If you need a size exchange or fit swap, doorstep reverse pickup is scheduled seamlessly.</p>
+          <p>• Garments must remain unworn, unwashed, and retained with original tags and packaging intact.</p>
+        </div>
+      ),
+    },
+    {
+      id: 'sizing',
+      title: 'Fit & Silhouette Guide',
+      content: (
+        <div className="space-y-1.5 text-xs font-light text-neutral-300">
+          <p>• This garment is cut in an engineered <strong>{product?.fit || 'Oversized Fit'}</strong> with relaxed drop shoulders and wide boxy chest proportion.</p>
+          <p>• <strong>For intended streetwear look:</strong> Select your true standard size.</p>
+          <p>• <strong>For a closer regular fit:</strong> Consider selecting one size down.</p>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-[#0a0a0c] text-white flex flex-col font-sans selection:bg-white selection:text-black">
@@ -473,6 +537,35 @@ export default function ProductDetailPage() {
               <p className="text-xs text-neutral-400 font-light tracking-wide leading-relaxed line-clamp-3">
                 {product.description || 'Crafted from luxury heavyweight organic terry cotton. Ultra-relaxed oversized silhouette designed for modern streetwear enthusiasts.'}
               </p>
+
+              {/* Garment Details & Specs Grid (Minimalist White-Border Rectangles under Description) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 mt-3 pt-3 border-t border-white/10">
+                {[
+                  { label: 'FABRIC', value: product.material || '240 GSM Cotton' },
+                  { label: 'FIT', value: product.fit || 'Oversized Fit' },
+                  { label: 'COLLECTION', value: product.subcategory || product.categoryLabel || product.category || 'Drop 01 - Heavyweight' },
+                  { label: 'AESTHETIC', value: product.theme || 'Vintage Nostalgia' },
+                  { label: 'PRINT', value: product.print || 'High-Density / Puff' },
+                  { label: 'NECKLINE', value: product.neckline || 'Ribbed High-Neck' },
+                ]
+                  .filter((item) => Boolean(item.value))
+                  .map((spec, idx) => (
+                    <div
+                      key={idx}
+                      className="px-3.5 py-2.5 border border-white/20 hover:border-white/60 transition-colors bg-transparent flex flex-col justify-center"
+                    >
+                      <span className="text-[9px] uppercase tracking-widest text-neutral-400 font-syne font-semibold block mb-0.5 truncate">
+                        {spec.label}
+                      </span>
+                      <span
+                        className="text-xs font-mono font-bold text-white tracking-wide truncate block"
+                        title={spec.value}
+                      >
+                        {spec.value}
+                      </span>
+                    </div>
+                  ))}
+              </div>
             </div>
 
             {/* Price Row */}
@@ -480,9 +573,9 @@ export default function ProductDetailPage() {
               <span className="text-2xl font-bold font-mono text-white">
                 ₹ {currentPrice.toLocaleString('en-IN')}
               </span>
-              {product.originalPrice && Number(product.originalPrice) > currentPrice && (
+              {effectiveOriginalPrice > currentPrice && (
                 <span className="text-xs font-mono text-neutral-500 line-through">
-                  ₹ {Number(product.originalPrice).toLocaleString('en-IN')}
+                  ₹ {effectiveOriginalPrice.toLocaleString('en-IN')}
                 </span>
               )}
               {discountPercent > 0 && (
@@ -539,7 +632,7 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {/* Size Selector (Exact Sizes Configured in Admin, with unavailable sizes disabled & crossed out) */}
+            {/* Size Selector (Single unified box with no gap and smooth sliding indicator) */}
             {availableSizes.length > 0 && (
               <div>
                 <div className="flex items-center justify-between text-xs uppercase tracking-wider mb-2">
@@ -555,7 +648,8 @@ export default function ProductDetailPage() {
                   </button>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5">
+                {/* Single continuous box with no gap between size options */}
+                <div className="inline-flex items-center p-1 bg-neutral-950 border border-white/20 relative">
                   {availableSizes.map((size) => {
                     const isAvailable = getIsSizeAvailable(size);
                     const isSelected = selectedSize === size;
@@ -573,15 +667,27 @@ export default function ProductDetailPage() {
                             ? `${size} is out of stock in ${selectedColor?.name || 'this color'}`
                             : `Select size ${size}`
                         }
-                        className={`relative min-w-[50px] px-3.5 py-2 text-xs font-mono font-bold tracking-widest uppercase transition-all border ${
+                        className={`relative min-w-[52px] h-10 px-4 flex items-center justify-center text-xs font-mono font-bold tracking-widest uppercase transition-colors z-10 select-none ${
                           !isAvailable
-                            ? 'bg-neutral-950/40 text-neutral-600 border-white/5 cursor-not-allowed line-through opacity-25 select-none'
+                            ? 'text-neutral-600 cursor-not-allowed line-through opacity-30'
                             : isSelected
-                            ? 'bg-white text-black border-white font-black shadow-sm cursor-pointer'
-                            : 'bg-neutral-950 text-neutral-300 border-white/15 hover:border-white/50 cursor-pointer'
+                            ? 'text-black font-black cursor-pointer'
+                            : 'text-neutral-300 hover:text-white cursor-pointer'
                         }`}
                       >
-                        {size}
+                        {isSelected && (
+                          <motion.div
+                            layoutId="activeSizeSlide"
+                            className="absolute inset-0 bg-white shadow-sm z-0"
+                            transition={{
+                              type: 'spring',
+                              stiffness: 450,
+                              damping: 35,
+                              mass: 0.8,
+                            }}
+                          />
+                        )}
+                        <span className="relative z-10">{size}</span>
                       </button>
                     );
                   })}
@@ -648,93 +754,153 @@ export default function ProductDetailPage() {
               </button>
             </div>
 
-            {/* Product Accordion / Spec Tabs (Compact) */}
-            <div className="pt-4 border-t border-white/10 text-xs">
-              <div className="flex border-b border-white/10 gap-5">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('specs')}
-                  className={`pb-2.5 font-syne font-bold uppercase tracking-wider text-[11px] transition-colors relative cursor-pointer ${
-                    activeTab === 'specs' ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
-                  }`}
-                >
-                  Fabric & Specs
-                  {activeTab === 'specs' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-white" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('care')}
-                  className={`pb-2.5 font-syne font-bold uppercase tracking-wider text-[11px] transition-colors relative cursor-pointer ${
-                    activeTab === 'care' ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
-                  }`}
-                >
-                  Wash & Care
-                  {activeTab === 'care' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-white" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('shipping')}
-                  className={`pb-2.5 font-syne font-bold uppercase tracking-wider text-[11px] transition-colors relative cursor-pointer ${
-                    activeTab === 'shipping' ? 'text-white' : 'text-neutral-500 hover:text-neutral-300'
-                  }`}
-                >
-                  Delivery Info
-                  {activeTab === 'shipping' && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-white" />}
-                </button>
-              </div>
-
-              <div className="py-3 text-neutral-400 space-y-1.5 leading-relaxed">
-                {activeTab === 'specs' && (
-                  <ul className="space-y-1 list-disc list-inside text-neutral-300 text-xs font-light">
-                    <li>Fabric: {product.material || '100% Super Combed Organic French Terry Cotton (240 GSM)'}</li>
-                    <li>Fit: {product.fit || 'Oversized Drop Shoulder Boxy Cut'}</li>
-                    {product.subcategory && <li>Category: {product.subcategory}</li>}
-                    {product.theme && <li>Design / Aesthetic: {product.theme}</li>}
-                    <li>Print: High-Density Screen Print / Puff Print</li>
-                    <li>Neckline: Ribbed High-Neck Collar</li>
-                  </ul>
-                )}
-                {activeTab === 'care' && (
-                  <ul className="space-y-1 list-disc list-inside text-neutral-300 text-xs font-light">
-                    <li>Machine wash cold with like colors inside out</li>
-                    <li>Do not bleach or tumble dry high heat</li>
-                    <li>Warm iron inside out (avoid direct iron on prints)</li>
-                    <li>Dry flat in shade for longest fabric longevity</li>
-                  </ul>
-                )}
-                {activeTab === 'shipping' && (
-                  <div className="space-y-1 text-xs font-light text-neutral-300">
-                    <p>Dispatched within 24-48 business hours.</p>
-                    <p>Estimated Metro Delivery: 3 - 4 Days.</p>
-                    <p>Rest of India: 4 - 6 Days.</p>
-                  </div>
-                )}
-              </div>
+            {/* Quick Micro-Trust Guarantee strip below Add To Bag */}
+            <div className="pt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-neutral-400 uppercase tracking-wider font-syne border-t border-white/10 mt-1">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> 100% Authentic Luxury
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5 text-neutral-300" /> Express Dispatch
+              </span>
+              <span className="flex items-center gap-1.5">
+                <RefreshCw className="w-3.5 h-3.5 text-neutral-300" /> Easy 7-Day Exchange
+              </span>
             </div>
 
           </div>
         </div>
 
         {/* ======================================================== */}
+        {/* BRAND TRUST & INTERACTIVE FAQ ACCORDION SECTION          */}
+        {/* ======================================================== */}
+        <section className="mt-16 sm:mt-20 pt-12 sm:pt-14 border-t border-white/10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+            
+            {/* Left: Brand Trust & Quality Statement */}
+            <div className="lg:col-span-5 flex flex-col space-y-4">
+              <h2 className="text-2xl sm:text-3xl font-black font-syne uppercase tracking-tight text-white leading-tight">
+                BUILT FOR THE BOLD. <br />
+                <span className="text-neutral-400">UNCOMPROMISED QUALITY.</span>
+              </h2>
+
+              <p className="text-xs text-neutral-400 font-light leading-relaxed">
+                At Iconic Cloths, we treat streetwear as high-art. Every garment is engineered from luxury heavyweight organic combed cotton, crafted to deliver an architectural drape that holds its shape wash after wash. Direct from archive, zero shortcuts.
+              </p>
+
+              {/* 4 Trust Feature Cards */}
+              <div className="grid grid-cols-2 gap-2.5 pt-2">
+                <div className="p-3 bg-neutral-950/60 border border-white/10 hover:border-white/30 transition-colors">
+                  <ShieldCheck className="w-4 h-4 text-white mb-2" />
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider font-syne text-white mb-0.5">
+                    100% Authentic
+                  </h4>
+                  <p className="text-[10px] text-neutral-400 font-light leading-snug">
+                    Verified archive quality & direct craftsmanship.
+                  </p>
+                </div>
+
+                <div className="p-3 bg-neutral-950/60 border border-white/10 hover:border-white/30 transition-colors">
+                  <Sparkles className="w-4 h-4 text-white mb-2" />
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider font-syne text-white mb-0.5">
+                    240+ GSM Cotton
+                  </h4>
+                  <p className="text-[10px] text-neutral-400 font-light leading-snug">
+                    Heavyweight French Terry with dense structured drape.
+                  </p>
+                </div>
+
+                <div className="p-3 bg-neutral-950/60 border border-white/10 hover:border-white/30 transition-colors">
+                  <Truck className="w-4 h-4 text-white mb-2" />
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider font-syne text-white mb-0.5">
+                    Express Dispatch
+                  </h4>
+                  <p className="text-[10px] text-neutral-400 font-light leading-snug">
+                    Fast 24-48 hr dispatch with live tracking.
+                  </p>
+                </div>
+
+                <div className="p-3 bg-neutral-950/60 border border-white/10 hover:border-white/30 transition-colors">
+                  <RefreshCw className="w-4 h-4 text-white mb-2" />
+                  <h4 className="text-[11px] font-bold uppercase tracking-wider font-syne text-white mb-0.5">
+                    7-Day Returns
+                  </h4>
+                  <p className="text-[10px] text-neutral-400 font-light leading-snug">
+                    Hassle-free doorstep size exchanges.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Smooth Expanding FAQ Accordion */}
+            <div className="lg:col-span-7 flex flex-col space-y-3">
+              <div className="flex items-center justify-between mb-1 pb-2 border-b border-white/10">
+                <span className="text-[10px] font-bold font-syne uppercase tracking-widest text-neutral-400">
+                  CARE, DELIVERY & GARMENT FAQS
+                </span>
+                <span className="text-[10px] text-neutral-500 font-mono uppercase">
+                  Click to Expand
+                </span>
+              </div>
+
+              {faqItems.map((item) => {
+                const isOpen = openAccordion === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className={`border transition-colors ${
+                      isOpen ? 'border-white/30 bg-neutral-950/80' : 'border-white/15 bg-neutral-950/40 hover:border-white/25'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleAccordion(item.id)}
+                      className="w-full py-4 px-5 flex items-center justify-between text-left cursor-pointer group"
+                    >
+                      <span className="font-syne font-bold text-xs uppercase tracking-wider text-white group-hover:text-neutral-200 transition-colors">
+                        {item.title}
+                      </span>
+                      <motion.span
+                        animate={{ rotate: isOpen ? 180 : 0 }}
+                        transition={{ duration: 0.25, ease: 'easeInOut' }}
+                        className="text-neutral-400 group-hover:text-white flex-shrink-0 ml-3"
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </motion.span>
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          key="content"
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.25, ease: [0.25, 1, 0.5, 1] }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-5 pb-5 pt-1 text-xs text-neutral-300 font-light leading-relaxed border-t border-white/10">
+                            {item.content}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+
+          </div>
+        </section>
+
+        {/* ======================================================== */}
         {/* COMPACT RELATED PRODUCTS / SUGGESTIONS SECTION (4-5/ROW) */}
         {/* ======================================================== */}
         {relatedProducts.length > 0 && (
           <section className="mt-16 pt-10 border-t border-white/10">
-            <div className="flex items-end justify-between mb-6">
-              <div>
-                <span className="text-[10px] font-bold font-syne uppercase tracking-widest text-neutral-400 block mb-1">
-                  CURATED RECOMMENDATIONS
-                </span>
-                <h2 className="text-lg sm:text-xl font-black font-syne uppercase tracking-wider text-white">
-                  COMPLETE THE LOOK
-                </h2>
-              </div>
-              <Link
-                href="/shop"
-                className="text-[11px] font-bold font-syne uppercase tracking-wider text-neutral-400 hover:text-white underline underline-offset-4"
-              >
-                View Full Shop &rarr;
-              </Link>
+            <div className="mb-6">
+              <h2 className="text-lg sm:text-xl font-black font-syne uppercase tracking-wider text-white">
+                MORE LIKE YOUR CHOICE
+              </h2>
             </div>
 
             {/* Compact 4 to 5 Products Per Row Grid */}
