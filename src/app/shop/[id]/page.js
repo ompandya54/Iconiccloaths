@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import QuickViewModal from '@/components/QuickViewModal';
+import ProductCard from '@/components/ProductCard';
 import { getProductById, getProducts, getRelatedProducts } from '@/app/api/productapi';
 import { useCart } from '@/context/CartContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -906,36 +907,10 @@ export default function ProductDetailPage() {
             {/* Compact 4 to 5 Products Per Row Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
               {relatedProducts.slice(0, visibleRelatedCount).map((relProd, idx) => (
-                <Link
+                <ProductCard
                   key={relProd.id || relProd._id || idx}
-                  href={`/shop/${relProd.id || relProd._id}`}
-                  className="group flex flex-col bg-neutral-950/80 border border-white/10 hover:border-white/30 transition-all p-2.5 rounded-none"
-                >
-                  <div className="relative aspect-[3/4] bg-neutral-900 overflow-hidden mb-2.5">
-                    <img
-                      src={relProd.image || relProd.colors?.[0]?.image || '/images/prod_minimal.jpg'}
-                      alt={relProd.name}
-                      onError={(e) => { e.currentTarget.src = '/images/prod_minimal.jpg'; }}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <span className="absolute top-2 left-2 bg-white text-black font-syne text-[8px] font-black px-1.5 py-0.5 uppercase tracking-wider">
-                      {relProd.badge || 'HOT'}
-                    </span>
-                  </div>
-
-                  <h3 className="text-xs font-semibold text-neutral-200 group-hover:text-white truncate">
-                    {relProd.name}
-                  </h3>
-                  
-                  <div className="flex items-center justify-between mt-1 text-[11px]">
-                    <span className="text-neutral-400 font-mono font-bold">
-                      {relProd.formattedPrice || `₹ ${relProd.price}`}
-                    </span>
-                    <span className="text-[9px] uppercase tracking-wider text-neutral-500 truncate max-w-[70px]">
-                      {relProd.category || relProd.fit || 'Streetwear'}
-                    </span>
-                  </div>
-                </Link>
+                  product={relProd}
+                />
               ))}
             </div>
 

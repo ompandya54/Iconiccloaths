@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import QuickViewModal from '@/components/QuickViewModal';
 import FloatingRackHero from '@/components/FloatingRackHero';
+import ProductCard from '@/components/ProductCard';
 import { getProducts } from '@/app/api/productapi';
 import { useCart } from '@/context/CartContext';
 
@@ -449,80 +450,13 @@ export default function CollectionsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {filteredProducts.slice(0, 8).map((product) => {
-              const displayImg =
-                product.image ||
-                product.colors?.[0]?.image ||
-                '/images/prod_discipline.jpg';
-
-              return (
-                <div
-                  key={product._id || product.id}
-                  className="group bg-[#0d0d12] border border-white/10 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-white/30 transition-all duration-300"
-                >
-                  {/* Image Frame */}
-                  <div className="relative aspect-[3/4] w-full bg-black/60 overflow-hidden">
-                    <img
-                      src={displayImg}
-                      alt={product.name}
-                      className="w-full h-full object-cover filter brightness-95 group-hover:scale-105 transition-transform duration-500"
-                    />
-
-                    {/* Ribbon Badge */}
-                    {product.badge && (
-                      <span className="absolute top-2.5 left-2.5 bg-black/80 backdrop-blur-md text-[9px] font-black uppercase text-white px-2 py-0.5 rounded border border-white/20">
-                        {product.badge}
-                      </span>
-                    )}
-
-                    {/* Fit & Theme badges on image */}
-                    <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-[9px] font-mono text-gray-300 bg-black/70 backdrop-blur-sm px-2 py-1 rounded-lg border border-white/10">
-                      <span className="truncate">{product.fit || 'Oversized'}</span>
-                      <span className="text-blue-400 font-bold ml-1">{product.theme || 'Street'}</span>
-                    </div>
-
-                    {/* Quick View Button on Hover */}
-                    <button
-                      onClick={() => setQuickViewProduct(product)}
-                      className="absolute top-2.5 right-2.5 p-2 rounded-xl bg-black/70 text-white hover:bg-white hover:text-black opacity-0 group-hover:opacity-100 transition-all border border-white/20"
-                      title="Quick View"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Body Info */}
-                  <div className="p-3.5 sm:p-4 space-y-2">
-                    <Link
-                      href={`/shop/${product.slug || product._id || product.id}`}
-                      className="font-bold text-xs sm:text-sm text-white hover:text-gray-300 transition-colors line-clamp-1 block"
-                      title={product.name}
-                    >
-                      {product.name}
-                    </Link>
-
-                    <div className="flex items-center justify-between">
-                      <div className="font-mono text-xs font-bold text-white">
-                        ₹{Number(product.price || 0).toLocaleString('en-IN')}
-                      </div>
-                      {product.originalPrice && product.originalPrice > product.price && (
-                        <div className="text-[10px] font-mono text-gray-500 line-through">
-                          ₹{Number(product.originalPrice).toLocaleString('en-IN')}
-                        </div>
-                      )}
-                    </div>
-
-                    <button
-                      onClick={() => handleAddToCart(product, product.colors?.[0]?.name)}
-                      className="w-full py-2 bg-white/5 hover:bg-white text-gray-300 hover:text-black rounded-xl text-[11px] font-bold uppercase tracking-wider transition-colors border border-white/10 flex items-center justify-center space-x-1.5 active:scale-95"
-                    >
-                      <ShoppingBag className="w-3 h-3" />
-                      <span>Add to Cart</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+            {filteredProducts.slice(0, 8).map((product) => (
+              <ProductCard
+                key={product._id || product.id}
+                product={product}
+                onQuickView={setQuickViewProduct}
+              />
+            ))}
           </div>
         )}
 

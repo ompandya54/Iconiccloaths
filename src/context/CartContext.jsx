@@ -45,8 +45,8 @@ export function CartProvider({ children }) {
     }
   }, [cartItems, isHydrated]);
 
-  // Add Item to Cart
-  const addToCart = (product, selectedColor, size = 'L', quantity = 1) => {
+  // Add Item to Cart (Default: does NOT auto-open drawer on add to bag)
+  const addToCart = (product, selectedColor, size = 'L', quantity = 1, openDrawer = false) => {
     const id = product.id || product._id;
     const colorObj = product.colors?.find((c) => c.name === selectedColor) || product.colors?.[0] || {
       name: selectedColor || 'Standard',
@@ -120,8 +120,10 @@ export function CartProvider({ children }) {
       ];
     });
 
-    // Auto-open drawer for feedback
-    setIsCartOpen(true);
+    // Only open cart drawer if explicitly requested (default is false)
+    if (openDrawer) {
+      setIsCartOpen(true);
+    }
     return true;
   };
 

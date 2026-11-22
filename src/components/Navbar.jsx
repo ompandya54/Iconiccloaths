@@ -54,7 +54,9 @@ export default function Navbar({
         ? 'shop'
         : pathname?.startsWith('/collections')
           ? 'collections'
-          : '');
+          : pathname?.startsWith('/about')
+            ? 'about'
+            : '');
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [inlineSearchActive, setInlineSearchActive] = useState(false);
@@ -144,8 +146,12 @@ export default function Navbar({
               COLLECTIONS
             </Link> */}
             <Link
-              href="/#story"
-              className="text-xs font-bold uppercase tracking-widest text-gray-300 hover:text-white transition-colors pb-1 border-b-2 border-transparent hover:border-gray-500"
+              href="/about"
+              className={`text-xs font-bold uppercase tracking-widest transition-colors pb-1 border-b-2 ${
+                activePage === 'about'
+                  ? 'text-white border-white'
+                  : 'text-gray-300 hover:text-white border-transparent hover:border-gray-500'
+              }`}
             >
               ABOUT
             </Link>
@@ -314,8 +320,9 @@ export default function Navbar({
           </Link>
           <Link
             onClick={() => setMobileMenuOpen(false)}
-            href="/#story"
-            className="text-2xl font-bold uppercase tracking-widest text-gray-400 hover:text-white"
+            href="/about"
+            className={`text-2xl font-bold uppercase tracking-widest ${activePage === 'about' ? 'text-white' : 'text-gray-400 hover:text-white'
+              }`}
           >
             ABOUT
           </Link>

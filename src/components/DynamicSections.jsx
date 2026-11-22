@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Eye, ShoppingBag, Clock } from 'lucide-react';
+import { ArrowRight, Clock } from 'lucide-react';
 import { getActiveSections } from '@/app/api/adminapi';
+import ProductCard from '@/components/ProductCard';
 
 export default function DynamicSections({ onAddToCart, onQuickView }) {
   const [sections, setSections] = useState([]);
@@ -96,92 +97,14 @@ export default function DynamicSections({ onAddToCart, onQuickView }) {
 
             {/* Product Cards Grid */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {section.products?.map((product) => {
-                const prodKey = product.id || product._id;
-                const colorsList = Array.isArray(product.colors) && product.colors.length > 0
-                  ? product.colors
-                  : [];
-                const mainImage = product.image || colorsList[0]?.image || '/images/prod_minimal.jpg';
-
-                return (
-                  <div key={prodKey} className="group flex flex-col justify-between">
-                    {/* Image Container */}
-                    <div className="relative aspect-[3/4] bg-[#121216] overflow-hidden border border-white/10 group-hover:border-white/30 transition-all duration-300">
-                      <img
-                        src={mainImage}
-                        alt={product.name}
-                        className="w-full h-full object-cover filter brightness-[0.95] group-hover:scale-105 transition-transform duration-500"
-                      />
-
-                      {/* Badge if available */}
-                      {product.badge && (
-                        <span className="absolute top-3 left-3 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider bg-black/70 backdrop-blur-md text-white border border-white/20 rounded-sm">
-                          {product.badge}
-                        </span>
-                      )}
-
-                      {/* Quick View & Add Buttons on Hover */}
-                      <div className="absolute inset-x-3 bottom-3 flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        {onQuickView && (
-                          <button
-                            onClick={() => onQuickView(product)}
-                            className="flex-1 py-2 bg-black/80 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider rounded border border-white/20 hover:bg-white hover:text-black transition-all flex items-center justify-center space-x-1 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Quick View</span>
-                          </button>
-                        )}
-                        {onAddToCart && (() => {
-                          const totalStock = product.hasVariants && Array.isArray(product.variants) && product.variants.length > 0
-                            ? product.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0)
-                            : (Number(product.stock) || 0);
-                          const isProdOut = totalStock <= 0;
-
-                          return (
-                            <button
-                              type="button"
-                              disabled={isProdOut}
-                              onClick={() => {
-                                if (!isProdOut) {
-                                  const inStockVar = product.variants?.find((v) => Number(v.stock) > 0);
-                                  const colorToAdd = inStockVar?.color || colorsList[0]?.name || 'Default';
-                                  const sizeToAdd = inStockVar?.size || 'L';
-                                  onAddToCart(product, colorToAdd, sizeToAdd);
-                                }
-                              }}
-                              className={`p-2 rounded transition-colors ${
-                                isProdOut
-                                  ? 'bg-neutral-900 text-neutral-600 border border-neutral-800 cursor-not-allowed opacity-50'
-                                  : 'bg-white text-black hover:bg-gray-200 cursor-pointer'
-                              }`}
-                              title={isProdOut ? 'Out of Stock' : 'Add to Bag'}
-                            >
-                              <ShoppingBag className="w-4 h-4" />
-                            </button>
-                          );
-                        })()}
-                      </div>
-                    </div>
-
-                    {/* Product Info */}
-                    <div className="pt-3 flex items-start justify-between">
-                      <div>
-                        <h3 className="text-xs font-semibold text-white tracking-wide truncate">
-                          {product.name}
-                        </h3>
-                        <p className="text-xs font-bold text-gray-300 mt-1">
-                          {product.formattedPrice || `₹${product.price}`}
-                        </p>
-                      </div>
-                      {product.fit && (
-                        <span className="text-[10px] text-gray-500 uppercase font-medium">
-                          {product.fit}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              {section.products?.map((product) => (
+                <ProductCard
+                  key={product.id || product._id}
+                  product={product}
+                  onAddToCart={onAddToCart}
+                  onQuickView={onQuickView}
+                />
+              ))}
             </div>
           </div>
         </section>

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Play, ArrowRight } from 'lucide-react';
 
 export default function StorySection({ onOpenVideo }) {
@@ -56,13 +57,13 @@ export default function StorySection({ onOpenVideo }) {
             </div>
 
             <div className="pt-8">
-              <a
-                href="#footer"
+              <Link
+                href="/about"
                 className="inline-flex items-center space-x-3 bg-white text-black hover:bg-gray-200 transition-colors px-6 py-3 rounded-none text-xs font-bold uppercase tracking-widest"
               >
                 <span>LEARN MORE</span>
                 <ArrowRight className="w-4 h-4" />
-              </a>
+              </Link>
             </div>
           </div>
 

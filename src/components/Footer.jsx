@@ -66,10 +66,10 @@ export default function Footer() {
           <div className="md:col-span-2 space-y-3">
             <h5 className="font-bold text-white uppercase tracking-wider text-xs">ABOUT</h5>
             <ul className="space-y-2 text-gray-400 text-xs">
-              <li><Link href="/#story" className="hover:text-white transition-colors">Our Story</Link></li>
-              <li><Link href="/#story" className="hover:text-white transition-colors">Manifesto</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Sustainability</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Press & Lookbook</Link></li>
+              <li><Link href="/about" className="hover:text-white transition-colors">Our Story</Link></li>
+              <li><Link href="/about#manifesto" className="hover:text-white transition-colors">Manifesto</Link></li>
+              <li><Link href="/about#craft" className="hover:text-white transition-colors">Craftsmanship</Link></li>
+              <li><Link href="/collections" className="hover:text-white transition-colors">Press & Lookbook</Link></li>
             </ul>
           </div>
 

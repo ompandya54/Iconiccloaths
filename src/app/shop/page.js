@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import QuickViewModal from '@/components/QuickViewModal';
+import ProductCard from '@/components/ProductCard';
 import { getProducts } from '@/app/api/productapi';
 import { useCart } from '@/context/CartContext';
 import {
@@ -706,137 +707,16 @@ export default function ShopPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
-                {filteredProducts.map((prod, idx) => {
-                  const targetId = prod.slug || prod._id || prod.id || `shop-item-${idx}`;
-                  const totalStock = prod.hasVariants && Array.isArray(prod.variants) && prod.variants.length > 0
-                    ? prod.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0)
-                    : (Number(prod.stock) || 0);
-                  const isProdOut = totalStock <= 0;
-
-                  return (
-                    <div
-                      key={targetId}
-                      className="group flex flex-col"
-                    >
-                      {/* Image Box */}
-                      <div className="relative aspect-[3/4] bg-neutral-900 overflow-hidden mb-3 border border-white/10 group-hover:border-white/30 transition-colors">
-                        <Link href={`/shop/${targetId}`}>
-                          <Image
-                            src={prod.image || prod.colors?.[0]?.image || '/images/prod_minimal.jpg'}
-                            alt={prod.name || 'Product Image'}
-                            fill
-                            className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                          />
-                        </Link>
-
-                        {/* Status Badge */}
-                        {isProdOut ? (
-                          <span className="absolute top-3 left-3 z-10 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider bg-red-600/90 text-white backdrop-blur-md border border-red-500/30">
-                            Sold Out
-                          </span>
-                        ) : prod.badge ? (
-                          <span className="absolute top-3 left-3 z-10 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider bg-white text-black">
-                            {prod.badge}
-                          </span>
-                        ) : null}
-
-                        {/* Top Right Wishlist Heart Icon */}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleWishlist(prod.id || prod._id);
-                          }}
-                          className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:scale-110 transition-transform cursor-pointer"
-                        >
-                          <Heart
-                            className={`w-4 h-4 transition-colors ${wishlist.includes(prod.id || prod._id)
-                              ? 'fill-red-500 text-red-500'
-                              : 'text-neutral-300 hover:text-white'
-                              }`}
-                          />
-                        </button>
-
-                        {/* Quick Action Overlay on Hover */}
-                        <div className="absolute bottom-3 inset-x-3 z-10 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          {isProdOut ? (
-                            <div className="flex-1 py-2.5 bg-neutral-900/90 backdrop-blur-md text-neutral-400 text-xs font-bold uppercase tracking-wider border border-neutral-800 shadow-lg flex items-center justify-center gap-1.5 cursor-not-allowed select-none">
-                              <span>Out of Stock</span>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                const inStockVar = prod.variants?.find((v) => Number(v.stock) > 0);
-                                const colorToAdd = inStockVar?.color || prod.colors?.[0]?.name || 'Standard';
-                                const sizeToAdd = inStockVar?.size || 'L';
-                                addToCart(prod, colorToAdd, sizeToAdd, 1);
-                              }}
-                              className="flex-1 py-2.5 bg-white text-black text-xs font-bold uppercase tracking-wider hover:bg-neutral-200 transition-colors shadow-lg flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
-                            >
-                              <ShoppingBag className="w-3.5 h-3.5" />
-                              <span>Add to Bag</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setQuickViewProduct(prod);
-                            }}
-                            className="p-2.5 bg-black/80 backdrop-blur-md text-white border border-white/20 hover:bg-white hover:text-black transition-colors cursor-pointer"
-                            title="Quick View"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                      </div>
-
-                      {/* Info Area below Product Card */}
-                      <div className="flex flex-col flex-1 justify-between">
-                        <div>
-                          {/* Title & Price Inline */}
-                          <div className="flex items-start justify-between gap-2 mb-1">
-                            <Link
-                              href={`/shop/${targetId}`}
-                              className="text-sm font-semibold tracking-wide text-neutral-100 group-hover:text-white transition-colors truncate"
-                            >
-                              {prod.name}
-                            </Link>
-                            <span className="text-sm font-bold text-neutral-100 font-mono whitespace-nowrap">
-                              {prod.formattedPrice || `₹ ${prod.price}`}
-                            </span>
-                          </div>
-
-                          {/* Fit Label */}
-                          <p className="text-2xs text-neutral-400 font-light mb-2.5">
-                            {prod.fit || 'Oversized Fit'}
-                          </p>
-                        </div>
-
-                        {/* Color Variant Dots */}
-                        <div className="flex items-center gap-1.5">
-                          {Array.isArray(prod.colors) &&
-                            prod.colors.map((clr, idx) => {
-                              const cHex = typeof clr === 'object' && clr?.hex ? clr.hex : '#0a0a0c';
-                              const cName = typeof clr === 'object' ? clr?.name : clr;
-                              return (
-                                <span
-                                  key={idx}
-                                  className="w-2.5 h-2.5 rounded-full border border-neutral-700"
-                                  style={{ backgroundColor: cHex }}
-                                  title={cName}
-                                />
-                              );
-                            })}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {filteredProducts.map((prod, idx) => (
+                  <ProductCard
+                    key={prod.slug || prod._id || prod.id || `shop-item-${idx}`}
+                    product={prod}
+                    onQuickView={(p) => setQuickViewProduct(p)}
+                    onAddToCart={(p, clr, sz, qty) => addToCart(p, clr, sz, qty)}
+                    isWishlisted={wishlist.includes(prod.id || prod._id)}
+                    onToggleWishlist={toggleWishlist}
+                  />
+                ))}
               </div>
             )}
           </div>
