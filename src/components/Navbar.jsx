@@ -56,7 +56,9 @@ export default function Navbar({
           ? 'collections'
           : pathname?.startsWith('/about')
             ? 'about'
-            : '');
+            : pathname?.startsWith('/contact')
+              ? 'contact'
+              : '');
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [inlineSearchActive, setInlineSearchActive] = useState(false);
@@ -136,28 +138,32 @@ export default function Navbar({
             >
               SHOP
             </Link>
-            {/* <Link
+            <Link
               href="/collections"
               className={`text-xs font-bold uppercase tracking-widest pb-1 transition-colors ${activePage === 'collections'
-                  ? 'text-white border-b-2 border-white'
-                  : 'text-gray-300 hover:text-white border-b-2 border-transparent hover:border-gray-500'
+                ? 'text-white border-b-2 border-white'
+                : 'text-gray-300 hover:text-white border-b-2 border-transparent hover:border-gray-500'
                 }`}
             >
               COLLECTIONS
-            </Link> */}
+            </Link>
+            {/* ABOUT link commented out
             <Link
               href="/about"
-              className={`text-xs font-bold uppercase tracking-widest transition-colors pb-1 border-b-2 ${
-                activePage === 'about'
-                  ? 'text-white border-white'
-                  : 'text-gray-300 hover:text-white border-transparent hover:border-gray-500'
-              }`}
+              className={`text-xs font-bold uppercase tracking-widest transition-colors pb-1 border-b-2 ${activePage === 'about'
+                ? 'text-white border-white'
+                : 'text-gray-300 hover:text-white border-transparent hover:border-gray-500'
+                }`}
             >
               ABOUT
             </Link>
+            */}
             <Link
-              href="/#footer"
-              className="text-xs font-bold uppercase tracking-widest text-gray-300 hover:text-white transition-colors pb-1 border-b-2 border-transparent hover:border-gray-500"
+              href="/contact"
+              className={`text-xs font-bold uppercase tracking-widest transition-colors pb-1 border-b-2 ${activePage === 'contact'
+                ? 'text-white border-white'
+                : 'text-gray-300 hover:text-white border-transparent hover:border-gray-500'
+                }`}
             >
               CONTACT
             </Link>
@@ -318,6 +324,7 @@ export default function Navbar({
           >
             COLLECTIONS
           </Link>
+          {/* ABOUT link commented out
           <Link
             onClick={() => setMobileMenuOpen(false)}
             href="/about"
@@ -326,10 +333,12 @@ export default function Navbar({
           >
             ABOUT
           </Link>
+          */}
           <Link
             onClick={() => setMobileMenuOpen(false)}
-            href="/#footer"
-            className="text-2xl font-bold uppercase tracking-widest text-gray-400 hover:text-white"
+            href="/contact"
+            className={`text-2xl font-bold uppercase tracking-widest ${activePage === 'contact' ? 'text-white' : 'text-gray-400 hover:text-white'
+              }`}
           >
             CONTACT
           </Link>

@@ -19,13 +19,14 @@ import {
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 
-// 6 Hyper-realistic Streetwear T-Shirt Models with custom Graphics, Fabric Shading & Back Prints
+// 6 Hyper-realistic Streetwear T-Shirt Models with Dedicated Design Graphics & 3D Depth
 const TSHIRT_MODELS = [
   {
     id: 'tee-1',
     name: 'METAMORPHOSIS HEAVY TEE',
-    colorName: 'Vintage Acid Charcoal',
-    baseColor: '#17181c',
+    colorName: 'Vintage Ecru White',
+    baseColor: '#f4f0e8',
+    isLight: true,
     accentColor: '#e11d48',
     fabric: '260 GSM High-Density Loopknit',
     fit: 'Boxy Drop Shoulder',
@@ -33,24 +34,23 @@ const TSHIRT_MODELS = [
     originalPrice: 1499,
     badge: 'LIMITED DROP',
     badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+    image: '/images/prod_metamorphosis.jpg',
+    designImage: '/images/designs/design_metamorphosis.jpg',
     frontGraphic: {
       title: 'METAMORPHOSIS',
       sub: 'TOKYO SKATE ARCHIVE // 2026',
-      artType: 'gothic-skull',
-      kanji: '変態 // 混沌',
     },
     backGraphic: {
       title: 'CHAOS CONTROL',
       sub: 'HEAVYWEIGHT OVERSIZED SPEC',
-      artType: 'cyber-wings',
-      kanji: '東京 // 新時代',
     },
   },
   {
     id: 'tee-2',
     name: 'CHAOS & ANARCHY CYBER TEE',
-    colorName: 'Pitch Black Heavy Terry',
-    baseColor: '#0b0b0e',
+    colorName: 'Vintage Raw Sand',
+    baseColor: '#ece8e1',
+    isLight: true,
     accentColor: '#f97316',
     fabric: '280 GSM Ultra-Combed Cotton',
     fit: 'Oversized Streetwear Cut',
@@ -58,50 +58,47 @@ const TSHIRT_MODELS = [
     originalPrice: 1699,
     badge: 'BESTSELLER',
     badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+    image: '/images/prod_urbandrift.jpg',
+    designImage: '/images/designs/design_anarchy.jpg',
     frontGraphic: {
       title: 'ANARCHY // 02',
       sub: 'SUBWAY RAW REBELLION',
-      artType: 'cyber-kanji',
-      kanji: '無秩序 // 破壊',
     },
     backGraphic: {
       title: 'SUBWAY RUNNER',
       sub: 'LIMITED 100 PIECES WORLDWIDE',
-      artType: 'distressed-cross',
-      kanji: '都市の漂流',
     },
   },
   {
     id: 'tee-3',
     name: 'LOST IN TIME ANIME TEE',
-    colorName: 'Vintage Ecru / Raw Sand',
-    baseColor: '#dcd7cd',
+    colorName: 'Pitch Black Heavy Terry',
+    baseColor: '#0e0e12',
+    isLight: false,
     accentColor: '#0f172a',
-    isLight: true,
     fabric: '240 GSM Bio-Washed Organic Cotton',
     fit: 'Relaxed Silhouette',
     price: 899,
     originalPrice: 1299,
     badge: 'VIRAL HIT',
     badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    image: '/images/prod_lostintime.jpg',
+    designImage: '/images/designs/design_lostintime.jpg',
     frontGraphic: {
       title: 'LOST IN TOKYO',
       sub: 'NEO-SHINJUKU NIGHTMARE',
-      artType: 'anime-eyes',
-      kanji: '時を失った',
     },
     backGraphic: {
       title: 'CYBER CITY 2026',
       sub: 'ICONIC CLOTHING CORP.',
-      artType: 'matrix-grid',
-      kanji: '未来の記憶',
     },
   },
   {
     id: 'tee-4',
     name: 'FALLEN ANGEL GOTHIC TEE',
     colorName: 'Obsidian Washed Black',
-    baseColor: '#111216',
+    baseColor: '#101115',
+    isLight: false,
     accentColor: '#818cf8',
     fabric: '260 GSM French Terry Cotton',
     fit: 'Drop Shoulder Boxy',
@@ -109,24 +106,23 @@ const TSHIRT_MODELS = [
     originalPrice: 1499,
     badge: 'CORE PIECE',
     badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+    image: '/images/prod_fallenangel.jpg',
+    designImage: '/images/designs/design_fallenangel.jpg',
     frontGraphic: {
       title: 'FALLEN ANGEL',
       sub: 'NEO-RENAISSANCE SCULPTURE',
-      artType: 'angel-statue',
-      kanji: '堕天使 // 祈り',
     },
     backGraphic: {
       title: 'DARK REALM',
       sub: 'HIGH DENSITY PUFF PRINT',
-      artType: 'gothic-cross',
-      kanji: '暗黒の領域',
     },
   },
   {
     id: 'tee-5',
     name: 'DISCIPLINE ARCHIVE TEE',
-    colorName: 'Mineral Washed Olive',
-    baseColor: '#1d2320',
+    colorName: 'Brutalist Pitch Black',
+    baseColor: '#111215',
+    isLight: false,
     accentColor: '#34d399',
     fabric: '280 GSM Compact Loopknit',
     fit: 'Architectural Boxy Cut',
@@ -134,24 +130,23 @@ const TSHIRT_MODELS = [
     originalPrice: 1249,
     badge: 'NEW DROP',
     badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    image: '/images/prod_discipline.jpg',
+    designImage: '/images/designs/design_discipline.jpg',
     frontGraphic: {
       title: 'DISCIPLINE',
       sub: 'LUXURY ESSENTIAL UNIFORM',
-      artType: 'minimal-box',
-      kanji: '規律 // 集中',
     },
     backGraphic: {
       title: 'ARCHITECTURAL TEE',
       sub: 'ZERO COMPROMISE FORM',
-      artType: 'blueprint-lines',
-      kanji: '構造と美学',
     },
   },
   {
     id: 'tee-6',
     name: 'RETRO 90S SKATE TEE',
-    colorName: 'Acid Enzyme Faded Black',
-    baseColor: '#1e1f24',
+    colorName: 'Vintage Bone White',
+    baseColor: '#f2ede4',
+    isLight: true,
     accentColor: '#fbbf24',
     fabric: '250 GSM Enzyme-Washed Cotton',
     fit: 'Authentic 90s Skate Cut',
@@ -159,58 +154,49 @@ const TSHIRT_MODELS = [
     originalPrice: 1399,
     badge: 'ARCHIVE EXCLUSIVE',
     badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+    image: '/images/prod_romanart.jpg',
+    designImage: '/images/designs/design_romanart.jpg',
     frontGraphic: {
       title: 'ACID SKATE 90s',
       sub: 'CALIFORNIA UNDERGROUND ROOTS',
-      artType: 'skate-star',
-      kanji: 'ヴィンテージ // 滑走',
     },
     backGraphic: {
       title: 'RAW DISTRESSED',
       sub: 'HAND-ENZYME WASHED GRAIN',
-      artType: 'distressed-text',
-      kanji: '永久のスタイル',
     },
   },
 ];
 
-// Dedicated SVG T-Shirt Silhouette & Graphic Renderer
-// NO CARDS! Pure garment shape with collar, sleeves, and drop-shoulder drape.
+// Photorealistic Streetwear Garment with Real Hanger & Printed Design Artwork
 function RealTshirtGarment({ model, isSelected, isFlipped }) {
   const isLight = Boolean(model.isLight);
-  const textColor = isLight ? '#0f172a' : '#ffffff';
-  const subColor = isLight ? '#475569' : '#94a3b8';
-  const graphic = isFlipped ? model.backGraphic : model.frontGraphic;
+  const uniqueId = `tee-clip-${model.id}`;
 
-  // Realistic Oversized Boxy Streetwear Silhouette Path
-  // Coordinates precisely centered around X=150 in 300x340 space.
+  // Organic, natural heavy streetwear drape path with drop shoulder and curved bottom hem
   const garmentPath = `
-    M 115 24
-    C 128 42, 172 42, 185 24
-    L 255 48
-    L 290 140
-    L 245 154
-    L 228 126
-    L 228 310
-    C 200 316, 100 316, 72 310
-    L 72 126
-    L 55 154
-    L 10 140
-    L 45 48
+    M 112 28
+    C 126 44, 174 44, 188 28
+    L 258 52
+    L 294 136
+    L 248 152
+    L 230 122
+    L 230 306
+    C 195 315, 105 315, 70 306
+    L 70 122
+    L 52 152
+    L 6 136
+    L 42 52
     Z
   `;
 
-  const uniqueId = `tee-clip-${model.id}`;
-
   return (
-    <div className="relative w-[240px] sm:w-[280px] h-[310px] sm:h-[350px] flex items-center justify-center filter drop-shadow-[0_20px_35px_rgba(0,0,0,0.85)]">
+    <div className="relative w-[240px] sm:w-[280px] h-[310px] sm:h-[350px] flex items-center justify-center filter drop-shadow-[0_25px_40px_rgba(0,0,0,0.95)]">
       <svg
         viewBox="0 0 300 340"
-        className="w-full h-full overflow-visible select-none"
+        className="w-full h-full overflow-visible select-none pointer-events-none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          {/* T-Shirt Silhouette Clip Path */}
           <clipPath id={uniqueId}>
             <path d={garmentPath} />
           </clipPath>
@@ -218,237 +204,167 @@ function RealTshirtGarment({ model, isSelected, isFlipped }) {
           {/* Chrome Metal Hanger Hook Gradient */}
           <linearGradient id={`hookGrad-${model.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="35%" stopColor="#cbd5e1" />
-            <stop offset="70%" stopColor="#64748b" />
+            <stop offset="30%" stopColor="#e2e8f0" />
+            <stop offset="65%" stopColor="#64748b" />
             <stop offset="100%" stopColor="#1e293b" />
           </linearGradient>
 
-          {/* Fabric Dynamic Depth Gradient */}
-          <linearGradient id={`fabricShade-${model.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity={isLight ? "0.15" : "0.08"} />
-            <stop offset="40%" stopColor="#000000" stopOpacity="0" />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0.45" />
-          </linearGradient>
+          {/* Volumetric Fabric Curvature & Ambient Lighting */}
+          <radialGradient id={`fabricVolumetric-${model.id}`} cx="50%" cy="30%" r="65%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity={isLight ? '0.14' : '0.1'} />
+            <stop offset="45%" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="100%" stopColor="#000000" stopOpacity={isLight ? '0.3' : '0.55'} />
+          </radialGradient>
 
           {/* Torso Center Spotlight */}
-          <radialGradient id={`chestLight-${model.id}`} cx="50%" cy="35%" r="45%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity={isLight ? "0.12" : "0.06"} />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0.3" />
-          </radialGradient>
+          <linearGradient id={`chestHighlight-${model.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.08" />
+            <stop offset="60%" stopColor="#000000" stopOpacity="0" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.35" />
+          </linearGradient>
         </defs>
 
-        {/* ================= 1. HANGER (HOOK & CONTUOR BAR) ================= */}
-        {/* Metal Hook that physically loops over the rail at Y = -18 */}
+        {/* 1. REALISTIC HANGER HOOK & WOODEN/TITANIUM FRAME */}
+        {/* Metal hook that curls realistically over the suspended rail at Y = -18 */}
         <path
-          d="M 150 24 V -10 C 150 -26, 168 -26, 168 -12 C 168 -4, 156 -4, 156 -12"
+          d="M 150 24 V -10 C 150 -28, 172 -28, 172 -12 C 172 -2, 158 -2, 158 -12"
           stroke={`url(#hookGrad-${model.id})`}
           strokeWidth="3.5"
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
+          filter="drop-shadow(0 2px 4px rgba(0,0,0,0.8))"
         />
 
-        {/* Sculpted Dark Wood / Titanium Hanger Shoulders inside the garment */}
+        {/* Metallic Swivel Mount Neck Rivet */}
+        <circle cx="150" cy="22" r="3" fill="#cbd5e1" stroke="#334155" strokeWidth="0.8" />
+
+        {/* Contoured Dark Ash Wood / Brushed Titanium Hanger Frame */}
         <path
-          d="M 45 48 L 150 18 L 255 48"
+          d="M 40 52 L 150 17 L 260 52"
           stroke="#09090b"
-          strokeWidth="6"
+          strokeWidth="7"
           strokeLinecap="round"
         />
         <path
-          d="M 50 47 L 150 19 L 250 47"
+          d="M 44 51 L 150 18 L 256 51"
           stroke="#27272a"
-          strokeWidth="2.5"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        {/* Top Rim Highlight on Hanger */}
+        <path
+          d="M 46 50 L 150 17.5 L 254 50"
+          stroke="#ffffff"
+          strokeWidth="0.8"
+          strokeOpacity="0.4"
           strokeLinecap="round"
         />
 
-        {/* Inner Back Collar seen through the neckline */}
-        <path
-          d="M 115 24 C 130 14, 170 14, 185 24 C 172 38, 128 38, 115 24 Z"
-          fill="#050507"
-        />
+        {/* Inner Back Collar seen through neckline */}
+        {!isFlipped && (
+          <>
+            <path
+              d="M 112 28 C 128 16, 172 16, 188 28 C 174 40, 126 40, 112 28 Z"
+              fill="#050507"
+            />
+            {/* Inner Woven Atelier Brand Label Tag */}
+            <rect x="138" y="24" width="24" height="9" rx="1" fill="#18181b" stroke="#3f3f46" strokeWidth="0.6" />
+            <text
+              x="150"
+              y="30.5"
+              fontSize="4"
+              fill="#e4e4e7"
+              textAnchor="middle"
+              fontWeight="bold"
+              fontFamily="monospace"
+              letterSpacing="0.5"
+            >
+              ICONIC • 260 GSM
+            </text>
+          </>
+        )}
 
-        {/* Inner Brand Tag on Back Collar */}
-        <rect x="140" y="24" width="20" height="8" rx="1" fill="#222" stroke="#444" strokeWidth="0.5" />
-        <text x="150" y="30" fontSize="4.5" fill="#aaa" textAnchor="middle" fontWeight="bold" fontFamily="monospace">
-          L • ICONIC
-        </text>
-
-        {/* ================= 2. THE T-SHIRT CLOTH (PURE GARMENT SILHOUETTE) ================= */}
+        {/* 2. REAL GARMENT CLOTH SILHOUETTE */}
         <g clipPath={`url(#${uniqueId})`}>
-          {/* Base Fabric Color */}
+          {/* Base Fabric Color of Pure Streetwear Tee */}
           <rect x="0" y="0" width="300" height="340" fill={model.baseColor} />
 
-          {/* Realistic Fabric Lighting & Shading */}
-          <rect x="0" y="0" width="300" height="340" fill={`url(#fabricShade-${model.id})`} />
-          <rect x="0" y="0" width="300" height="340" fill={`url(#chestLight-${model.id})`} />
+          {/* Heavyweight Fabric Volumetric Shading */}
+          <rect x="0" y="0" width="300" height="340" fill={`url(#fabricVolumetric-${model.id})`} />
+          <rect x="0" y="0" width="300" height="340" fill={`url(#chestHighlight-${model.id})`} />
 
-          {/* Left Sleeve Crease Shadow */}
-          <path d="M 45 48 L 72 126 L 55 154 Z" fill="#000000" opacity="0.25" />
-          {/* Right Sleeve Crease Shadow */}
-          <path d="M 255 48 L 228 126 L 245 154 Z" fill="#000000" opacity="0.25" />
-
-          {/* Underarm Drape Folds */}
-          <path d="M 72 126 Q 90 200 72 300" stroke="#000000" strokeWidth="3" opacity="0.2" fill="none" />
-          <path d="M 228 126 Q 210 200 228 300" stroke="#000000" strokeWidth="3" opacity="0.2" fill="none" />
-
-          {/* ================= 3. STREETWEAR GRAPHIC ARTWORK PRINTED ON CHEST ================= */}
-          <g transform="translate(150, 165)">
-            {/* Japanese Kanji Accent Pill at top */}
-            <text
-              x="0"
-              y="-75"
-              fill={model.accentColor}
-              fontSize="7.5"
-              fontWeight="900"
-              letterSpacing="3"
-              textAnchor="middle"
-              fontFamily="sans-serif"
-            >
-              {graphic.kanji}
-            </text>
-
-            {/* Central Graphic Artwork Motifs */}
-            {graphic.artType === 'gothic-skull' && (
-              <g transform="translate(0, -30)">
-                <circle cx="0" cy="0" r="28" fill="none" stroke={model.accentColor} strokeWidth="1.5" strokeDasharray="3 3" />
-                <path d="M -18 -8 L 0 -24 L 18 -8 L 12 18 L -12 18 Z" fill={textColor} opacity="0.85" />
-                <circle cx="-6" cy="-2" r="3" fill={model.baseColor} />
-                <circle cx="6" cy="-2" r="3" fill={model.baseColor} />
-                <path d="M -5 10 L 5 10" stroke={model.baseColor} strokeWidth="2" />
-              </g>
-            )}
-
-            {graphic.artType === 'cyber-kanji' && (
-              <g transform="translate(0, -30)">
-                <rect x="-24" y="-24" width="48" height="48" fill="none" stroke={model.accentColor} strokeWidth="2" />
-                <path d="M -16 -16 L 16 16 M -16 16 L 16 -16" stroke={model.accentColor} strokeWidth="1" opacity="0.5" />
-                <rect x="-14" y="-14" width="28" height="28" fill={textColor} opacity="0.9" />
-                <circle cx="0" cy="0" r="5" fill={model.accentColor} />
-              </g>
-            )}
-
-            {graphic.artType === 'anime-eyes' && (
-              <g transform="translate(0, -28)">
-                {/* Cyberpunk Manga Eyes Bar */}
-                <rect x="-35" y="-12" width="70" height="24" fill="#000000" rx="3" />
-                <path d="M -30 -3 Q -18 -10 -6 -2 Q -18 3 -30 -3 Z" fill="#ffffff" />
-                <circle cx="-18" cy="-3" r="3.5" fill={model.accentColor} />
-                <path d="M 6 -2 Q 18 -10 30 -3 Q 18 3 6 -2 Z" fill="#ffffff" />
-                <circle cx="18" cy="-3" r="3.5" fill={model.accentColor} />
-                <text x="0" y="8" fontSize="4.5" fill="#ffffff" textAnchor="middle" fontWeight="bold">TOKYO</text>
-              </g>
-            )}
-
-            {graphic.artType === 'angel-statue' && (
-              <g transform="translate(0, -32)">
-                {/* Neo-Renaissance Angel Wings Silhouette */}
-                <path
-                  d="M 0 -22 C -18 -32, -38 -15, -28 10 C -20 25, 0 35, 0 35 C 0 35, 20 25, 28 10 C 38 -15, 18 -32, 0 -22 Z"
-                  fill="none"
-                  stroke={model.accentColor}
-                  strokeWidth="1.5"
-                />
-                <circle cx="0" cy="-6" r="14" fill={textColor} opacity="0.8" />
-                <path d="M -12 25 L 12 25" stroke={textColor} strokeWidth="2" />
-              </g>
-            )}
-
-            {graphic.artType === 'minimal-box' && (
-              <g transform="translate(0, -28)">
-                <rect x="-34" y="-20" width="68" height="40" fill="none" stroke={textColor} strokeWidth="1.5" />
-                <rect x="-30" y="-16" width="60" height="32" fill={textColor} opacity="0.1" />
-                <text x="0" y="2" fill={textColor} fontSize="8" fontWeight="900" letterSpacing="2" textAnchor="middle">
-                  DISCIPLINE
-                </text>
-                <text x="0" y="10" fill={model.accentColor} fontSize="4.5" fontWeight="bold" textAnchor="middle">
-                  RAW 280 GSM
-                </text>
-              </g>
-            )}
-
-            {graphic.artType === 'skate-star' && (
-              <g transform="translate(0, -28)">
-                <circle cx="0" cy="0" r="24" fill={model.accentColor} opacity="0.15" />
-                <path
-                  d="M 0 -22 L 6 -6 L 22 -6 L 10 4 L 15 20 L 0 10 L -15 20 L -10 4 L -22 -6 L -6 -6 Z"
-                  fill={textColor}
-                  opacity="0.88"
-                />
-              </g>
-            )}
-
-            {/* Main Headline Typography on Chest */}
-            <text
-              x="0"
-              y="16"
-              fill={textColor}
-              fontSize="12.5"
-              fontWeight="900"
-              letterSpacing="2.5"
-              textAnchor="middle"
-              fontFamily="sans-serif"
-            >
-              {graphic.title}
-            </text>
-
-            {/* Sub-label Specification */}
-            <text
-              x="0"
-              y="29"
-              fill={subColor}
-              fontSize="5.5"
-              fontWeight="700"
-              letterSpacing="1.8"
-              textAnchor="middle"
-              fontFamily="monospace"
-            >
-              {graphic.sub}
-            </text>
-
-            {/* Bottom Barcode */}
-            <g transform="translate(-25, 42)" opacity="0.6">
-              <rect x="0" y="0" width="2" height="10" fill={textColor} />
-              <rect x="4" y="0" width="1" height="10" fill={textColor} />
-              <rect x="7" y="0" width="3" height="10" fill={textColor} />
-              <rect x="12" y="0" width="1" height="10" fill={textColor} />
-              <rect x="15" y="0" width="4" height="10" fill={textColor} />
-              <rect x="21" y="0" width="1" height="10" fill={textColor} />
-              <rect x="24" y="0" width="2" height="10" fill={textColor} />
-              <rect x="28" y="0" width="3" height="10" fill={textColor} />
-              <rect x="33" y="0" width="1" height="10" fill={textColor} />
-              <rect x="36" y="0" width="2" height="10" fill={textColor} />
-              <rect x="40" y="0" width="4" height="10" fill={textColor} />
-              <rect x="46" y="0" width="2" height="10" fill={textColor} />
-            </g>
+          {/* ================= ACTUAL STREETWEAR GRAPHIC PRINT ON CHEST / BACK ================= */}
+          <g>
+            <image
+              href={model.designImage}
+              x={isFlipped ? "70" : (model.id === 'tee-5' ? "75" : "88")}
+              y={isFlipped ? "65" : (model.id === 'tee-5' ? "95" : "78")}
+              width={isFlipped ? "160" : (model.id === 'tee-5' ? "150" : "124")}
+              height={isFlipped ? "175" : (model.id === 'tee-5' ? "90" : "145")}
+              preserveAspectRatio="xMidYMid contain"
+              style={{
+                filter: isLight
+                  ? 'drop-shadow(0 2px 5px rgba(0,0,0,0.3)) contrast(1.08)'
+                  : 'drop-shadow(0 2px 7px rgba(0,0,0,0.8)) contrast(1.15)',
+                mixBlendMode: isLight ? 'multiply' : 'normal',
+              }}
+            />
           </g>
 
-          {/* ================= 4. CREW NECK RIBBED COLLAR BAND ================= */}
+          {/* Natural Armpit / Drop Shoulder Crease Shadows */}
+          <path d="M 42 52 L 70 122 L 52 152 Z" fill="#000000" opacity={isLight ? '0.2' : '0.35'} />
+          <path d="M 258 52 L 230 122 L 248 152 Z" fill="#000000" opacity={isLight ? '0.2' : '0.35'} />
+
+          {/* Vertical Drape Folds (Heavy French Terry Sag) */}
+          <path d="M 70 122 Q 88 210 70 300" stroke="#000000" strokeWidth="4" opacity={isLight ? '0.15' : '0.25'} fill="none" />
+          <path d="M 73 122 Q 91 210 73 300" stroke="#ffffff" strokeWidth="1" opacity={isLight ? '0.2' : '0.08'} fill="none" />
+          <path d="M 230 122 Q 212 210 230 300" stroke="#000000" strokeWidth="4" opacity={isLight ? '0.15' : '0.25'} fill="none" />
+          <path d="M 227 122 Q 209 210 227 300" stroke="#ffffff" strokeWidth="1" opacity={isLight ? '0.2' : '0.08'} fill="none" />
+
+          {/* Chest Center Contour Fold */}
+          <path d="M 125 150 Q 120 220 115 305" stroke="#000000" strokeWidth="2.5" opacity={isLight ? '0.1' : '0.15'} fill="none" />
+          <path d="M 175 150 Q 180 220 185 305" stroke="#000000" strokeWidth="2.5" opacity={isLight ? '0.1' : '0.15'} fill="none" />
+
+          {/* 3. RIBBED CREWNECK COLLAR BAND */}
           <path
-            d="M 115 24 C 128 42, 172 42, 185 24 C 174 46, 126 46, 115 24 Z"
+            d={isFlipped
+              ? "M 112 28 C 126 34, 174 34, 188 28 C 176 38, 124 38, 112 28 Z"
+              : "M 112 28 C 126 44, 174 44, 188 28 C 176 48, 124 48, 112 28 Z"}
             fill={model.baseColor}
             stroke="#000000"
             strokeWidth="0.8"
           />
-          {/* Collar Rib Highlight Stripe */}
+          {/* Rib Stitch Line & Top Highlight */}
           <path
-            d="M 117 26 C 129 41, 171 41, 183 26"
+            d={isFlipped
+              ? "M 114 29 C 127 34, 173 34, 186 29"
+              : "M 114 30 C 127 43, 173 43, 186 30"}
             stroke="#ffffff"
-            strokeWidth="0.75"
-            strokeOpacity={isLight ? "0.3" : "0.15"}
+            strokeWidth="0.8"
+            strokeOpacity={isLight ? '0.45' : '0.2'}
             fill="none"
           />
 
-          {/* Bottom Hem Stitch Line */}
+          {/* Bottom Hem Double-Needle Lockstitch */}
           <path
-            d="M 74 304 C 100 309, 200 309, 226 304"
+            d="M 72 301 C 105 310, 195 310, 228 301"
             stroke="#ffffff"
-            strokeWidth="0.5"
-            strokeOpacity={isLight ? "0.2" : "0.1"}
-            strokeDasharray="2 1.5"
+            strokeWidth="0.6"
+            strokeOpacity={isLight ? '0.35' : '0.12'}
+            strokeDasharray="2.5 1.5"
             fill="none"
           />
         </g>
+
+        {/* 3D Cloth Edge Thickness / Rim Specular Light */}
+        <path
+          d={garmentPath}
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="0.75"
+          strokeOpacity={isSelected ? '0.3' : '0.15'}
+        />
       </svg>
     </div>
   );
@@ -511,7 +427,7 @@ export default function FloatingRackHero({
         id: tee.id,
         name: tee.name,
         price: tee.price,
-        image: '/images/prod_fallenangel.jpg',
+        image: tee.image || '/images/prod_fallenangel.jpg',
       },
       tee.colorName,
       selectedSize,
@@ -675,30 +591,30 @@ export default function FloatingRackHero({
               } else if (index < selectedIndex) {
                 // T-shirts to the left: slide smoothly apart to the left and push backward
                 const dist = selectedIndex - index;
-                xOffset = -(150 + dist * 42);
+                xOffset = -(160 + dist * 44);
                 zOffset = -150 - dist * 25;
                 yOffset = 8;
-                rotateYAngle = -72;
-                itemScale = 0.76;
-                itemOpacity = 0.22;
-                filterStyle = 'blur(2px) grayscale(40%)';
+                rotateYAngle = -52;
+                itemScale = 0.78;
+                itemOpacity = 0.25;
+                filterStyle = 'blur(2px) grayscale(30%)';
               } else {
                 // T-shirts to the right: slide smoothly apart to the right and push backward
                 const dist = index - selectedIndex;
-                xOffset = 150 + dist * 42;
+                xOffset = 160 + dist * 44;
                 zOffset = -150 - dist * 25;
                 yOffset = 8;
-                rotateYAngle = -45;
-                itemScale = 0.76;
-                itemOpacity = 0.22;
-                filterStyle = 'blur(2px) grayscale(40%)';
+                rotateYAngle = -24;
+                itemScale = 0.78;
+                itemOpacity = 0.25;
+                filterStyle = 'blur(2px) grayscale(30%)';
               }
             } else {
               // Idle state on the rack: spaced along the horizontal pole
               const centerIndex = (TSHIRT_MODELS.length - 1) / 2;
-              xOffset = (index - centerIndex) * 105;
-              zOffset = -(Math.abs(index - centerIndex) * 14);
-              rotateYAngle = -62;
+              xOffset = (index - centerIndex) * 115;
+              zOffset = -(Math.abs(index - centerIndex) * 12);
+              rotateYAngle = -38;
               itemScale = 1;
               itemOpacity = 1;
               filterStyle = 'none';

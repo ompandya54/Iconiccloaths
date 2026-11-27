@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { getMyOrders } from '@/app/api/orderapi';
+import IconicLoader from '@/components/IconicLoader';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -114,11 +115,7 @@ export default function AccountPage() {
   };
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-[#08080a] flex items-center justify-center text-white">
-        <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-      </div>
-    );
+    return <IconicLoader fullScreen={true} />;
   }
 
   if (!isAuthenticated) {
@@ -183,12 +180,7 @@ export default function AccountPage() {
         {activeTab === 'orders' && (
           <div>
             {loadingOrders ? (
-              <div className="py-20 flex flex-col items-center justify-center space-y-4">
-                <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                <p className="text-xs uppercase tracking-widest text-gray-500">
-                  Retrieving your order history...
-                </p>
-              </div>
+              <IconicLoader fullScreen={false} />
             ) : orders.length === 0 ? (
               <div className="bg-[#0f0f13] border border-white/10 rounded-3xl p-12 text-center max-w-md mx-auto">
                 <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-4 text-gray-400">

@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { createOrder } from '@/app/api/orderapi';
+import IconicLoader from '@/components/IconicLoader';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -150,11 +151,7 @@ export default function CheckoutPage() {
 
   // Loading state during auth check
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-[#08080a] flex items-center justify-center text-white">
-        <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-      </div>
-    );
+    return <IconicLoader fullScreen={true} />;
   }
 
   // ORDER SUCCESS SCREEN

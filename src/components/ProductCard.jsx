@@ -2,19 +2,28 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Heart, Eye } from 'lucide-react';
+import { Heart, Eye, ShoppingBag } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
+import QuickViewModal from '@/components/QuickViewModal';
 
 export default function ProductCard({
   product,
   onQuickView,
+  onAddToCart,
   isWishlisted,
   onToggleWishlist,
   className = '',
   aspectRatio = 'aspect-[3/4]',
 }) {
+  let cartCtx = null;
+  try {
+    cartCtx = useCart();
+  } catch (e) {}
+
   const [internalWishlist, setInternalWishlist] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [activeColorIdx, setActiveColorIdx] = useState(0);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   if (!product) return null;
 
@@ -30,7 +39,7 @@ export default function ProductCard({
   const activeColor = colorsList[activeColorIdx] || colorsList[0];
 
   // Total stock calculation
-  const totalStock = product.hasVariants && Array.isArray(product.variants) && product.variants.length > 0
+  const totalStock = Array.isArray(product.variants) && product.variants.length > 0
     ? product.variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0)
     : (Number(product.stock) || 0);
   const isProdOut = totalStock <= 0;
@@ -84,6 +93,18 @@ export default function ProductCard({
 
   const isLiked = isWishlisted !== undefined ? isWishlisted : internalWishlist;
 
+  const handleOpenQuickAdd = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (onQuickView) {
+      onQuickView(product);
+    } else {
+      setIsModalOpen(true);
+    }
+  };
+
   return (
     <div className={`group flex flex-col justify-between ${className}`}>
       {/* Product Image Frame (Clean 3:4 Luxury Streetwear View) */}
@@ -129,21 +150,29 @@ export default function ProductCard({
           </button>
 
           {/* Quick View Eye Button */}
-          {onQuickView && (
+          <button
+            type="button"
+            onClick={handleOpenQuickAdd}
+            className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:scale-110 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+            title="Quick View & Add to Bag"
+          >
+            <Eye className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Quick Add To Bag Hover Button */}
+        {!isProdOut && (
+          <div className="absolute inset-x-2.5 bottom-2.5 z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-y-2 sm:group-hover:translate-y-0 transition-all duration-300">
             <button
               type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onQuickView(product);
-              }}
-              className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:scale-110 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-              title="Quick View"
+              onClick={handleOpenQuickAdd}
+              className="w-full py-2.5 px-3 bg-white text-black hover:bg-neutral-200 text-[11px] font-bold uppercase tracking-widest flex items-center justify-center space-x-2 shadow-2xl backdrop-blur-md transition-all cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5" />
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>ADD TO BAG</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Product Details Area (Title, Price, Fit, Color Swatches) */}
@@ -206,6 +235,15 @@ export default function ProductCard({
           </div>
         </div>
       </div>
+
+      {/* Self-contained Quick Add Modal if parent didn't provide onQuickView */}
+      {!onQuickView && isModalOpen && (
+        <QuickViewModal
+          product={product}
+          onClose={() => setIsModalOpen(false)}
+          onAddToCart={onAddToCart || cartCtx?.addToCart}
+        />
+      )}
     </div>
   );
 }

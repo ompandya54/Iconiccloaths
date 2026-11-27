@@ -62,7 +62,7 @@ export function CartProvider({ children }) {
     let availableStock = Number(product.stock) || 0;
     if (product.maxStock !== undefined && product.maxStock !== null) {
       availableStock = Number(product.maxStock);
-    } else if (product.hasVariants && Array.isArray(product.variants) && product.variants.length > 0) {
+    } else if (Array.isArray(product.variants) && product.variants.length > 0) {
       const cLower = (colorName || 'default').toLowerCase().trim();
       const sUpper = (size || '').toUpperCase().trim();
       const vMatch = product.variants.find((v) => {

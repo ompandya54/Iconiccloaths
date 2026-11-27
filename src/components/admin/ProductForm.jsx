@@ -207,7 +207,6 @@ export default function ProductForm({
     description: '',
     image: '',
     images: [],
-    hasVariants: true,
     variants: [],
     isActive: true,
     isBestseller: false,
@@ -379,7 +378,6 @@ export default function ProductForm({
         description: product.description || '',
         image: product.image || initialImages[0] || '',
         images: initialImages,
-        hasVariants: true,
         variants: mappedVariants,
         isActive: product.isActive !== false,
         isBestseller: Boolean(product.isBestseller),
@@ -565,7 +563,6 @@ export default function ProductForm({
 
     setFormData((prev) => ({
       ...prev,
-      hasVariants: true,
       variants: [...prev.variants, ...autoSizes],
     }));
 
@@ -868,7 +865,7 @@ export default function ProductForm({
           hex: cw.hex && cw.hex.startsWith('#') ? cw.hex : (cw.hex ? `#${cw.hex}` : '#000000'),
           image: cw.image || primaryImg,
         }))
-      : (formData.hasVariants && formData.variants.length > 0
+      : (Array.isArray(formData.variants) && formData.variants.length > 0
           ? [...new Set(formData.variants.map((v) => v.color).filter(Boolean))].map((cName) => {
               const matchAttr = availableColorAttributes.find((a) => a.name?.toLowerCase() === cName?.toLowerCase());
               return {
@@ -898,7 +895,6 @@ export default function ProductForm({
       images: allImages,
       colors: payloadColors,
       sizes: availableSizes,
-      hasVariants: true,
       variants: formData.variants.map((v) => ({
         size: v.size,
         color: v.color || 'Default',

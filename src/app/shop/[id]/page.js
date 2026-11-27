@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import QuickViewModal from '@/components/QuickViewModal';
 import ProductCard from '@/components/ProductCard';
+import IconicLoader from '@/components/IconicLoader';
 import { getProductById, getProducts, getRelatedProducts } from '@/app/api/productapi';
 import { useCart } from '@/context/CartContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -100,7 +101,7 @@ export default function ProductDetailPage() {
           const initColorName = (normalizedColors[0]?.name || 'default').toLowerCase();
           let initSize = availableSizesList[0] || 'M';
 
-          if (prod.hasVariants && Array.isArray(prod.variants) && prod.variants.length > 0) {
+          if (Array.isArray(prod.variants) && prod.variants.length > 0) {
             const inStockVariant = prod.variants.find((v) => {
               const vColor = (v.color || 'default').toLowerCase();
               return (vColor === initColorName || vColor === 'default') && Number(v.stock) > 0;
@@ -155,7 +156,7 @@ export default function ProductDetailPage() {
 
   // Helper to get active variant for (colorName, sizeName)
   const getActiveVariant = (colorName = selectedColor?.name, sizeName = selectedSize) => {
-    if (!product?.hasVariants || !Array.isArray(product?.variants) || product.variants.length === 0) {
+    if (!Array.isArray(product?.variants) || product.variants.length === 0) {
       return null;
     }
     const cLower = (colorName || 'default').toLowerCase().trim();
@@ -258,7 +259,7 @@ export default function ProductDetailPage() {
   const getIsSizeAvailable = (size) => {
     if (!product) return false;
 
-    if (product.hasVariants && Array.isArray(product.variants) && product.variants.length > 0) {
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
       const sUpper = (size || '').toUpperCase().trim();
       const match = product.variants.find((v) => {
         const vColor = (v.color || 'default').toLowerCase().trim();
@@ -280,7 +281,7 @@ export default function ProductDetailPage() {
   // Active Variant & Pricing
   const activeVariant = getActiveVariant(selectedColor?.name, selectedSize);
   const currentPrice = activeVariant?.price ? Number(activeVariant.price) : Number(product?.price || 0);
-  const currentStock = product?.hasVariants && Array.isArray(product?.variants) && product.variants.length > 0
+  const currentStock = Array.isArray(product?.variants) && product.variants.length > 0
     ? (activeVariant ? Number(activeVariant.stock) || 0 : 0)
     : (Number(product?.stock) || 0);
   const isOutOfStock = currentStock <= 0;
@@ -313,7 +314,7 @@ export default function ProductDetailPage() {
 
     const newColorName = (colorObj.name || (typeof colorObj === 'string' ? colorObj : 'default')).toLowerCase();
 
-    if (product.hasVariants && Array.isArray(product.variants) && product.variants.length > 0) {
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
       const isCurrentSizeInStock = product.variants.some((v) => {
         const vColor = (v.color || 'default').toLowerCase();
         const vSize = (v.size || '').toUpperCase();
@@ -358,16 +359,7 @@ export default function ProductDetailPage() {
       : (Number(activeVariant?.discount) || Number(product?.discount) || 0);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0c] text-white flex flex-col font-sans">
-        <div className="flex-1 flex flex-col items-center justify-center py-32">
-          <div className="w-10 h-10 border-2 border-white/20 border-t-white rounded-full animate-spin mb-4" />
-          <p className="text-xs uppercase tracking-widest text-neutral-400 font-syne animate-pulse">
-            Loading Garment Specs...
-          </p>
-        </div>
-      </div>
-    );
+    return <IconicLoader fullScreen={true} />;
   }
 
   if (error || !product) {

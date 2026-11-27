@@ -20,8 +20,8 @@ export default function Footer() {
         {/* Main Footer Grid: Brand Column + 3 Link Columns + Connect Column */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 text-xs">
           
-          {/* Brand & Address Column (Left - 4 Cols) */}
-          <div className="md:col-span-4 space-y-4 pr-4">
+          {/* Brand & Address Column (Left - 6 Cols) */}
+          <div className="md:col-span-6 space-y-4 pr-4">
             <Link href="/" className="flex flex-col items-start group">
               <span className="font-serif text-2xl font-bold tracking-[0.25em] text-white leading-none group-hover:text-gray-300 transition-colors uppercase">
                 ICONIC
@@ -62,7 +62,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* About Column (2 Cols) */}
+          {/* About Column (2 Cols) - Commented out
           <div className="md:col-span-2 space-y-3">
             <h5 className="font-bold text-white uppercase tracking-wider text-xs">ABOUT</h5>
             <ul className="space-y-2 text-gray-400 text-xs">
@@ -72,15 +72,16 @@ export default function Footer() {
               <li><Link href="/collections" className="hover:text-white transition-colors">Press & Lookbook</Link></li>
             </ul>
           </div>
+          */}
 
           {/* Help Column (2 Cols) */}
           <div className="md:col-span-2 space-y-3">
             <h5 className="font-bold text-white uppercase tracking-wider text-xs">HELP</h5>
             <ul className="space-y-2 text-gray-400 text-xs">
-              <li><Link href="#" className="hover:text-white transition-colors">Shipping & Returns</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Size Guide</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Track Order</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">Contact Support</Link></li>
+              <li><Link href="/contact" className="hover:text-white transition-colors">Shipping & Returns</Link></li>
+              <li><Link href="/collections#fits" className="hover:text-white transition-colors">Size Guide</Link></li>
+              <li><Link href="/account" className="hover:text-white transition-colors">Track Order</Link></li>
+              <li><Link href="/contact" className="hover:text-white transition-colors">Contact Support</Link></li>
             </ul>
           </div>
 

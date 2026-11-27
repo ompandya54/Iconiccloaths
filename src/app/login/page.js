@@ -18,6 +18,7 @@ import {
   MapPin
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import IconicLoader from '@/components/IconicLoader';
 
 function LoginContent() {
   const router = useRouter();
@@ -413,13 +414,7 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#08080a] flex items-center justify-center text-white">
-          <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<IconicLoader fullScreen={true} />}>
       <LoginContent />
     </Suspense>
   );

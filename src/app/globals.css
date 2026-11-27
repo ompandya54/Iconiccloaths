@@ -128,3 +128,83 @@ html.lenis body {
   animation-play-state: paused;
 }
 
+/* Iconic Luxury Minimal Text Light Sweep (Left to Right) */
+@keyframes lightBeam {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+.iconic-shine {
+  font-family: 'Syne', sans-serif;
+  letter-spacing: 0.45em !important;
+  color: #24242c;
+  background: linear-gradient(
+    105deg,
+    #24242c 0%,
+    #24242c 35%,
+    #ffffff 50%,
+    #24242c 65%,
+    #24242c 100%
+  );
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+  animation: lightBeam 1.8s ease-in-out infinite;
+}
+
+/* Hairline Laser Track & Runner synced with the light beam */
+.iconic-laser-track {
+  width: 140px;
+  height: 1.5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 14px;
+}
+
+.iconic-laser-runner {
+  position: absolute;
+  inset-block: 0;
+  width: 50px;
+  background: linear-gradient(90deg, transparent, #ffffff, transparent);
+  box-shadow: 0 0 10px #ffffff, 0 0 4px #ffffff;
+  animation: runnerBeam 1.8s ease-in-out infinite;
+}
+
+@keyframes runnerBeam {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+/* Backward compatibility alias */
+.iconic-light-sweep {
+  letter-spacing: 0.45em !important;
+  color: #24242c;
+  background: linear-gradient(
+    105deg,
+    #24242c 0%,
+    #24242c 35%,
+    #ffffff 50%,
+    #24242c 65%,
+    #24242c 100%
+  );
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+  animation: lightBeam 1.8s ease-in-out infinite;
+}
+
+

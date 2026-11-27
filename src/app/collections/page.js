@@ -22,6 +22,7 @@ import {
 import QuickViewModal from '@/components/QuickViewModal';
 import FloatingRackHero from '@/components/FloatingRackHero';
 import ProductCard from '@/components/ProductCard';
+import IconicLoader from '@/components/IconicLoader';
 import { getProducts } from '@/app/api/productapi';
 import { useCart } from '@/context/CartContext';
 
@@ -430,12 +431,7 @@ export default function CollectionsPage() {
 
         {/* Dynamic Products Grid Matching Selected Theme */}
         {loading ? (
-          <div className="py-20 text-center space-y-3">
-            <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin mx-auto" />
-            <p className="text-xs font-mono uppercase tracking-widest text-gray-400">
-              Loading Aesthetic Archive...
-            </p>
-          </div>
+          <IconicLoader fullScreen={false} />
         ) : filteredProducts.length === 0 ? (
           <div className="py-16 text-center space-y-3 bg-[#0d0d12] border border-white/10 rounded-3xl p-8">
             <p className="text-sm font-bold text-gray-300">

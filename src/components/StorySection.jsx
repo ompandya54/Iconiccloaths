@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Play, ArrowRight } from 'lucide-react';
+import { Play /*, ArrowRight */ } from 'lucide-react';
 
 export default function StorySection({ onOpenVideo }) {
   return (
@@ -56,6 +56,7 @@ export default function StorySection({ onOpenVideo }) {
               </p>
             </div>
 
+            {/* Learn More / About link commented out
             <div className="pt-8">
               <Link
                 href="/about"
@@ -65,6 +66,7 @@ export default function StorySection({ onOpenVideo }) {
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
+            */}
           </div>
 
           {/* Right Panel: Stencil Wall Artwork */}
