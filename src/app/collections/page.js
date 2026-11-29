@@ -20,11 +20,17 @@ import {
   Star
 } from 'lucide-react';
 import QuickViewModal from '@/components/QuickViewModal';
-import FloatingRackHero from '@/components/FloatingRackHero';
+import dynamic from 'next/dynamic';
 import ProductCard from '@/components/ProductCard';
 import IconicLoader from '@/components/IconicLoader';
 import { getProducts } from '@/app/api/productapi';
 import { useCart } from '@/context/CartContext';
+
+// Dynamic import with SSR disabled for Three.js WebGL canvas
+const ThreeGarmentShowcase = dynamic(() => import('@/components/ThreeGarmentShowcase'), {
+  ssr: false,
+  loading: () => <IconicLoader fullScreen={false} text="INITIALIZING 3D ATELIER..." />,
+});
 
 // Curated Signature Capsule Drops
 const CAPSULE_DROPS = [
@@ -186,11 +192,8 @@ export default function CollectionsPage() {
         />
       )}
 
-      {/* 3D Floating Rack Hero Showcase */}
-      <FloatingRackHero
-        title="CURATED CAPSULES & DROPS"
-        subtitle="ICONIC ARCHIVE • FLOATING RACK EXHIBIT"
-      />
+      {/* 3D Real-Time WebGL Wardrobe Exhibit (Optimized 2.18MB model) */}
+      <ThreeGarmentShowcase modelUrl="/models/model_optimized.glb" />
 
       {/* Navigation Jump Bar */}
       <div className="bg-[#08080a] border-b border-white/10 py-4">
