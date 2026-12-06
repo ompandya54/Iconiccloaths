@@ -236,6 +236,79 @@ function attachClothShader(material, clothUniforms, toTeeMatrix, teeBounds, item
   };
 }
 
+// Responsive camera framing: keeps desktop exact while making mobile full-screen, centered & unclipped
+function getResponsiveCameraTarget(aspect, isFocused) {
+  const safeAspect = Math.max(aspect || 1, 0.44);
+  const isTallMobile = safeAspect < 0.68;
+  const isMobilePortrait = safeAspect < 0.95;
+
+  if (isFocused) {
+    return {
+      y: isMobilePortrait ? -0.05 : -0.1,
+      z: isTallMobile
+        ? Math.min(4.05, Math.max(3.45, 1.85 / safeAspect))
+        : isMobilePortrait
+          ? Math.min(3.65, Math.max(3.25, 2.55 / safeAspect))
+          : 3.15,
+    };
+  }
+  return {
+    y: isMobilePortrait ? 0.08 : -0.05,
+    z: isTallMobile
+      ? Math.min(5.25, Math.max(4.5, 2.38 / safeAspect))
+      : isMobilePortrait
+        ? Math.min(4.55, Math.max(3.9, 3.1 / safeAspect))
+        : 3.55,
+  };
+}
+
+function getRackSpacing(aspect) {
+  if (aspect < 0.68) return 0.33;
+  if (aspect < 0.95) return 0.41;
+  return 0.56;
+}
+
+// Shortest wrapped angular distance [-PI, PI]
+function wrappedAngleDiff(a, b) {
+  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
+}
+
+// Exact 3D X-Z sleeve-envelope collision distance between two neighboring tees on the rail
+function computeMinPairGap(rotA, rotB, baseRotY, baseGap, halfW, radius) {
+  const diffA = Math.abs(wrappedAngleDiff(rotA, baseRotY));
+  const diffB = Math.abs(wrappedAngleDiff(rotB, baseRotY));
+  const activeFactor = Math.min(1, Math.max(diffA, diffB) / 0.16);
+  if (activeFactor <= 0.001) return baseGap;
+
+  const samples = 7;
+  const minDist = radius * 2.0 + 0.06; // Two garment layers + pendulum/cloth clearance
+  const cosA = Math.cos(rotA);
+  const sinA = Math.sin(rotA);
+  const cosB = Math.cos(rotB);
+  const sinB = Math.sin(rotB);
+
+  let requiredGap = baseGap;
+  for (let a = 0; a < samples; a++) {
+    const uA = ((a / (samples - 1)) * 2 - 1) * halfW;
+    const ax = uA * cosA;
+    const az = -uA * sinA;
+    for (let b = 0; b < samples; b++) {
+      const uB = ((b / (samples - 1)) * 2 - 1) * halfW;
+      const bx = uB * cosB;
+      const bz = -uB * sinB;
+      const dz = Math.abs(az - bz);
+      if (dz < minDist) {
+        const minDx = Math.sqrt(minDist * minDist - dz * dz);
+        const needed = ax - bx + minDx;
+        if (needed > requiredGap) {
+          requiredGap = needed;
+        }
+      }
+    }
+  }
+  return baseGap + (requiredGap - baseGap) * activeFactor;
+}
+
 export default function ThreeGarmentShowcase({
   modelUrl = '/models/model_optimized.glb',
 }) {
@@ -270,10 +343,11 @@ export default function ThreeGarmentShowcase({
     // 1. Scene
     const scene = new THREE.Scene();
 
-    // 2. Camera: Fixed showroom perspective (NO WHOLE SCENE ROTATION)
+    // 2. Camera: Fixed showroom perspective (responsive to mobile/desktop aspect)
+    const initialCam = getResponsiveCameraTarget(width / height, false);
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-    camera.position.set(0, 0.05, 3.6);
-    camera.lookAt(0, 0.05, 0);
+    camera.position.set(0, initialCam.y, initialCam.z);
+    camera.lookAt(0, initialCam.y, 0);
     cameraRef.current = camera;
 
     // 3. WebGL Renderer (Balanced exposure so cotton stays matte & deep)
@@ -323,8 +397,8 @@ export default function ThreeGarmentShowcase({
     bottomBounce.position.set(0, -3, 2);
     scene.add(bottomBounce);
 
-    // 5. Extended Wardrobe Rail & Cables (Extra length so sliding tees stay on the bar!)
-    const railGeo = new THREE.CylinderGeometry(0.016, 0.016, 4.0, 32);
+    // 5. Extended Wardrobe Rail & Cables (Extra length so rotated tees stay cleanly on the bar)
+    const railGeo = new THREE.CylinderGeometry(0.016, 0.016, 4.4, 32);
     const railMat = new THREE.MeshStandardMaterial({
       color: 0xdddddd,
       metalness: 0.95,
@@ -339,33 +413,52 @@ export default function ThreeGarmentShowcase({
     const endCapGeo = new THREE.SphereGeometry(0.026, 16, 16);
     const capMat = new THREE.MeshStandardMaterial({ color: 0x222226, metalness: 0.8, roughness: 0.25 });
     const capLeft = new THREE.Mesh(endCapGeo, capMat);
-    capLeft.position.set(-2.0, 0.98, 0);
+    capLeft.position.set(-2.2, 0.98, 0);
     scene.add(capLeft);
 
     const capRight = new THREE.Mesh(endCapGeo, capMat);
-    capRight.position.set(2.0, 0.98, 0);
+    capRight.position.set(2.2, 0.98, 0);
     scene.add(capRight);
 
-    // Suspension Cables to Ceiling
-    const cableGeo = new THREE.CylinderGeometry(0.004, 0.004, 2.5, 16);
+    // Suspension Cables extending cleanly past top viewport edge
+    const cableGeo = new THREE.CylinderGeometry(0.004, 0.004, 6.0, 16);
     const cableMat = new THREE.MeshBasicMaterial({ color: 0x888899 });
 
     const cable1 = new THREE.Mesh(cableGeo, cableMat);
-    cable1.position.set(-1.45, 2.2, 0);
+    cable1.position.set(-1.45, 3.98, 0);
     scene.add(cable1);
 
     const cable2 = new THREE.Mesh(cableGeo, cableMat);
-    cable2.position.set(1.45, 2.2, 0);
+    cable2.position.set(1.45, 3.98, 0);
     scene.add(cable2);
 
-    // 6. ResizeObserver for responsive sizing
+    // 6. ResizeObserver for responsive sizing & mobile/desktop camera framing
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const { width: w, height: h } = entry.contentRect;
         if (w > 0 && h > 0) {
-          camera.aspect = w / h;
+          const aspect = w / h;
+          camera.aspect = aspect;
           camera.updateProjectionMatrix();
           renderer.setSize(w, h);
+
+          const camTarget = getResponsiveCameraTarget(aspect, selectedIndexRef.current !== null);
+          camera.position.y = camTarget.y;
+          camera.position.z = camTarget.z;
+          camera.lookAt(0, camTarget.y, 0);
+
+          const spacing = getRackSpacing(aspect);
+          const count = teesRef.current.length;
+          teesRef.current.forEach((tee, idx) => {
+            const newBaseX = (idx - (count - 1) / 2) * spacing;
+            tee.baseX = newBaseX;
+            if (selectedIndexRef.current === null) {
+              tee.targetX = newBaseX;
+            } else if (selectedIndexRef.current !== tee.index) {
+              const dir = tee.index < selectedIndexRef.current ? -1 : 1;
+              tee.targetX = newBaseX + dir * 0.65;
+            }
+          });
         }
       }
     });
@@ -408,11 +501,12 @@ export default function ThreeGarmentShowcase({
           minY: uprightBox.min.y,
           maxY: uprightBox.max.y,
           halfWidth: Math.max(Math.abs(uprightBox.min.x), Math.abs(uprightBox.max.x)),
+          halfDepth: Math.max(Math.abs(uprightBox.min.z), Math.abs(uprightBox.max.z)),
         };
 
         // 5 T-shirts hanging side by side at sideways angle (-47°)
         const teeCount = WARDROBE_ITEMS.length;
-        const spacing = 0.56;
+        const spacing = getRackSpacing(camera.aspect);
         const defaultSideAngle = -Math.PI / 3.8;
         const railHookY = 0.98;
 
@@ -501,6 +595,8 @@ export default function ThreeGarmentShowcase({
             data: item,
             group: teeGroup,
             clothUniforms,
+            halfWidth: teeBounds.halfWidth,
+            halfDepth: teeBounds.halfDepth,
             baseX: xPos,
             baseY: yPos,
             baseZ: zPos,
@@ -611,26 +707,6 @@ export default function ThreeGarmentShowcase({
             4.5
           );
           draggedTee.velRotZ += THREE.MathUtils.clamp(-deltaX * 0.0022, -0.07, 0.07);
-
-          // DYNAMIC WARDROBE COLLISION & SLIDING ON THE RAIL
-          if (!isFocusMode) {
-            const angleDiff = Math.abs(draggedTee.group.rotation.y - draggedTee.baseRotY);
-            const pushMagnitude = Math.min(Math.sin(angleDiff * 0.5) * 0.55, 0.45);
-
-            teesRef.current.forEach((neighbor) => {
-              if (neighbor.index !== targetIdx) {
-                const isLeft = neighbor.index < targetIdx;
-                const orderDist = Math.abs(neighbor.index - targetIdx);
-                const pushAmount = (isLeft ? -1 : 1) * (pushMagnitude / orderDist) * 1.1;
-
-                neighbor.targetX = neighbor.baseX + pushAmount;
-
-                // Reactive hanger tilt: touching neighbor sways naturally away
-                const tiltSign = isLeft ? 0.09 : -0.09;
-                neighbor.targetRotZ = tiltSign * (pushMagnitude / orderDist);
-              }
-            });
-          }
         }
       } else {
         // Hover cursor + subtle air ripple when brushing over hanging garments
@@ -670,10 +746,9 @@ export default function ThreeGarmentShowcase({
         t.isDraggingTee = false;
       });
 
-      // When letting go of drag on the rack, smoothly return neighbors to resting positions
+      // Clear tilt bias on release; rail collision solver keeps rotated shirts separated automatically
       if (selectedIndexRef.current === null) {
         teesRef.current.forEach((t) => {
-          t.targetX = t.baseX;
           t.targetZ = t.baseZ;
           t.targetRotZ = 0;
         });
@@ -703,6 +778,60 @@ export default function ThreeGarmentShowcase({
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
       const focusedIdx = selectedIndexRef.current;
+
+      // Continuous 3D X-Z sleeve-envelope collision solver (prevents sleeves overlapping at any angle)
+      if (focusedIdx === null && teesRef.current.length > 1) {
+        const tees = teesRef.current;
+        const baseGap = getRackSpacing(camera.aspect);
+        const railLimit = 2.06;
+        const sampleHalfW = (tees[0].halfWidth || 0.65) * 0.96;
+        const bodyRadius = Math.max((tees[0].halfDepth || 0.14) * 0.92, 0.145);
+
+        const pairMinGaps = new Array(tees.length - 1);
+        for (let i = 0; i < tees.length - 1; i++) {
+          pairMinGaps[i] = computeMinPairGap(
+            tees[i].group.rotation.y,
+            tees[i + 1].group.rotation.y,
+            tees[i].baseRotY,
+            baseGap,
+            sampleHalfW,
+            bodyRadius
+          );
+        }
+
+        const solvedX = tees.map((t) => t.baseX);
+        for (let pass = 0; pass < 8; pass++) {
+          for (let i = 0; i < tees.length - 1; i++) {
+            const minGap = pairMinGaps[i];
+            const currGap = solvedX[i + 1] - solvedX[i];
+            if (currGap < minGap) {
+              const push = (minGap - currGap) * 0.5;
+              solvedX[i] -= push;
+              solvedX[i + 1] += push;
+            }
+          }
+          if (solvedX[0] < -railLimit) {
+            const shift = -railLimit - solvedX[0];
+            solvedX[0] = -railLimit;
+            for (let k = 1; k < tees.length; k++) {
+              solvedX[k] = Math.max(solvedX[k], solvedX[k - 1] + pairMinGaps[k - 1]);
+            }
+            if (shift > 0 && solvedX[tees.length - 1] > railLimit) {
+              solvedX[tees.length - 1] = railLimit;
+            }
+          }
+          if (solvedX[tees.length - 1] > railLimit) {
+            solvedX[tees.length - 1] = railLimit;
+            for (let k = tees.length - 2; k >= 0; k--) {
+              solvedX[k] = Math.min(solvedX[k], solvedX[k + 1] - pairMinGaps[k]);
+            }
+          }
+        }
+
+        tees.forEach((t, i) => {
+          t.targetX = THREE.MathUtils.clamp(solvedX[i], -railLimit, railLimit);
+        });
+      }
 
       teesRef.current.forEach((tee) => {
         const isFocused = focusedIdx === tee.index;
@@ -843,9 +972,9 @@ export default function ThreeGarmentShowcase({
     allTees.forEach((tee) => {
       if (tee.index === index) {
         // Pull clicked tee forward into the spotlight and face directly front (0°)
-        // Hook pivot sits at y = 0.78 so entire garment (hook to bottom hem) frames cleanly
+        // Hook pivot sits at y = 0.85 so garment sits cleanly above the bottom card
         tee.targetX = 0;
-        tee.targetY = 0.78;
+        tee.targetY = 0.85;
         tee.targetZ = 0.45;
         tee.targetRotZ = 0;
         tee.angularVelY = 0;
@@ -856,11 +985,11 @@ export default function ThreeGarmentShowcase({
           ease: 'power3.out',
         });
       } else {
-        // Other tees on the rail part wide left and right to give maximum clearance
+        // Other tees stay hooked ON the rail (z = 0) and slide wide left/right to clear the center
         const dir = tee.index < index ? -1 : 1;
         tee.targetX = tee.baseX + dir * 0.65;
         tee.targetY = tee.baseY;
-        tee.targetZ = -0.40;
+        tee.targetZ = tee.baseZ;
         tee.targetRotZ = 0;
         tee.angularVelY = 0;
 
@@ -872,12 +1001,14 @@ export default function ThreeGarmentShowcase({
       }
     });
 
+    const camTarget = getResponsiveCameraTarget(camera.aspect, true);
     gsap.to(camera.position, {
       x: 0,
-      y: -0.05,
-      z: 3.2,
+      y: camTarget.y,
+      z: camTarget.z,
       duration: 0.85,
       ease: 'power3.out',
+      onUpdate: () => camera.lookAt(0, camera.position.y, 0),
     });
   };
 
@@ -904,12 +1035,14 @@ export default function ThreeGarmentShowcase({
       });
     });
 
+    const camTarget = getResponsiveCameraTarget(camera.aspect, false);
     gsap.to(camera.position, {
       x: 0,
-      y: 0.05,
-      z: 3.6,
+      y: camTarget.y,
+      z: camTarget.z,
       duration: 0.8,
       ease: 'power3.out',
+      onUpdate: () => camera.lookAt(0, camera.position.y, 0),
     });
   };
 
@@ -936,7 +1069,7 @@ export default function ThreeGarmentShowcase({
   const selectedItem = selectedIndex !== null ? WARDROBE_ITEMS[selectedIndex] : null;
 
   return (
-    <section className="relative w-full min-h-[90vh] sm:min-h-screen bg-[#07070a] text-white overflow-hidden flex flex-col justify-between pt-32 sm:pt-40 pb-8 select-none border-b border-white/10">
+    <section className="relative w-full bg-[#07070a] text-white overflow-hidden flex flex-col justify-between pt-0 pb-0 select-none border-b border-white/10">
       
       {/* ================= 1. CINEMATIC LUXURY SHOWROOM ATMOSPHERE ================= */}
       {/* Overhead Volumetric Spotlight beaming directly onto the rack */}
@@ -971,33 +1104,20 @@ export default function ThreeGarmentShowcase({
         }}
       />
 
-      {/* ================= 2. CLEAN EDITORIAL HEADER (NO NAVBAR OVERLAP) ================= */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 w-full text-center space-y-2 pointer-events-none mt-2 sm:mt-4">
-        {/* <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/15 backdrop-blur-md text-[10px] sm:text-[11px] font-mono font-bold tracking-[0.25em] text-neutral-300 uppercase shadow-2xl">
-          <Sparkles className="w-3.5 h-3.5 text-blue-400 animate-pulse" />
-          <span>PHYSICAL EXHIBIT // 3D WARDROBE RACK</span>
-        </div>
-
-        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-[0.05em] text-white leading-none font-sans drop-shadow-2xl">
-          THE ATELIER WARDROBE
-        </h1> */}
-
-        <div className="flex items-center justify-center space-x-2 text-[11px] sm:text-xs text-neutral-400 font-mono tracking-wider max-w-lg mx-auto">
-          <MoveHorizontal className="w-3.5 h-3.5 text-blue-400" />
-          {selectedIndex !== null ? (
-            <span className="text-blue-400 font-semibold animate-pulse">
-              INSPECTING: {selectedItem?.name} • DRAG T-SHIRT TO ROTATE • CLICK TO RETURN
+      {/* ================= 2. MINIMAL INSPECT STATUS (OVERLAY WHEN SELECTED) ================= */}
+      {selectedIndex !== null && (
+        <div className="absolute top-[72px] sm:top-[76px] inset-x-0 z-20 px-4 w-full text-center pointer-events-none">
+          <div className="inline-flex items-center justify-center gap-1.5 text-[10px] sm:text-xs text-blue-400 font-semibold font-mono tracking-wider max-w-md sm:max-w-xl mx-auto">
+            <MoveHorizontal className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="truncate sm:whitespace-normal">
+              DRAG TO ROTATE • CLICK OUTSIDE TO RETURN
             </span>
-          ) : (
-            <span>
-              Dynamic wardrobe rack. <strong className="text-white">Click any t-shirt</strong> to pull it front-facing.
-            </span>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ================= 3. 3D WEBGL WARDROBE CANVAS ================= */}
-      <div className="relative flex-1 w-full min-h-[520px] sm:min-h-[620px] flex items-center justify-center my-auto">
+      <div className="relative w-full h-[100svh] min-h-[580px] sm:h-[680px] lg:h-[740px] flex items-center justify-center">
         
         {/* Loading Progress */}
         {!isLoaded && !loadError && (
@@ -1027,74 +1147,63 @@ export default function ThreeGarmentShowcase({
         {/* The Three.js WebGL Mount Element */}
         <div
           ref={mountRef}
-          className="w-full h-full min-h-[520px] sm:min-h-[620px] relative select-none touch-none"
+          className="w-full h-full relative select-none touch-none"
         />
 
-        {/* ================= 4. SLEEK MINIMAL SELECTED PIECE FLOATING PILL ================= */}
+        {/* ================= 4. RESPONSIVE SELECTED PIECE FLOATING CARD/PILL ================= */}
         {selectedItem && (
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center space-x-3 p-2 pr-3 rounded-full bg-black/85 border border-white/20 backdrop-blur-xl shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300">
-            <div className="px-3 py-1 rounded-full bg-white/10 text-[10px] font-mono font-bold uppercase tracking-wider text-white">
+          <div className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-md sm:w-auto sm:max-w-none flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3 p-2.5 sm:p-2 sm:pr-3 rounded-2xl sm:rounded-full bg-black/90 border border-white/20 backdrop-blur-xl shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300">
+            <div className="hidden sm:block px-3 py-1 rounded-full bg-white/10 text-[10px] font-mono font-bold uppercase tracking-wider text-white whitespace-nowrap">
               {selectedItem.badge}
             </div>
 
-            <div className="text-left pr-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+            <div className="text-left min-w-0 flex-1 sm:flex-initial sm:pr-2">
+              <div className="flex items-center gap-1.5 sm:hidden mb-0.5">
+                <span className="px-1.5 py-0.5 rounded bg-white/10 text-[8.5px] font-mono font-bold uppercase tracking-wider text-white">
+                  {selectedItem.badge}
+                </span>
+              </div>
+              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white truncate">
                 {selectedItem.name}
               </h4>
-              <p className="text-[10px] text-neutral-400 font-mono">
+              <p className="text-[10px] text-neutral-400 font-mono truncate">
                 ₹{selectedItem.price} • {selectedItem.fabric}
               </p>
             </div>
 
-            {/* Quick Add Button */}
-            <button
-              type="button"
-              onClick={handleQuickAdd}
-              className="flex items-center space-x-1.5 px-4 py-2 rounded-full bg-white text-black font-bold text-xs uppercase tracking-wider hover:bg-neutral-200 transition-colors active:scale-95 shadow-lg"
-            >
-              {addedToCart ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  <span>ADDED</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>ADD TO BAG</span>
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+              {/* Quick Add Button */}
+              <button
+                type="button"
+                onClick={handleQuickAdd}
+                className="flex items-center space-x-1.5 px-3 sm:px-4 py-2 rounded-xl sm:rounded-full bg-white text-black font-bold text-[11px] sm:text-xs uppercase tracking-wider hover:bg-neutral-200 transition-colors active:scale-95 shadow-lg whitespace-nowrap"
+              >
+                {addedToCart ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>ADDED</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>ADD TO BAG</span>
+                  </>
+                )}
+              </button>
 
-            {/* Return to Wardrobe Button */}
-            <button
-              type="button"
-              onClick={resetWardrobe}
-              title="Return to Wardrobe Rack"
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
+              {/* Return to Wardrobe Button */}
+              <button
+                type="button"
+                onClick={resetWardrobe}
+                title="Return to Wardrobe Rack"
+                className="w-8 h-8 rounded-xl sm:rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors flex-shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
 
-      </div>
-
-      {/* ================= 5. BOTTOM MINIMAL SPECS FOOTER ================= */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 w-full flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-neutral-400 border-t border-white/10 pt-4">
-        <div className="flex items-center space-x-3">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="uppercase tracking-widest text-neutral-300">
-            DYNAMIC WARDROBE PARTING // HANGERS SLIDE TO CLEAR WAY
-          </span>
-        </div>
-
-        <div className="flex items-center space-x-4 text-[10px] sm:text-[11px]">
-          <span>5 SIGNATURE COLORWAYS</span>
-          <span>•</span>
-          <span>100% FRENCH TERRY</span>
-          <span>•</span>
-          <span>4K PUFF GRAPHICS</span>
-        </div>
       </div>
 
     </section>
