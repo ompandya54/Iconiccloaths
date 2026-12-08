@@ -16,10 +16,10 @@ export default function Footer() {
   return (
     <footer id="footer" className="bg-[#050507] border-t border-white/10 pt-16 pb-10 text-gray-400">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Main Footer Grid: Brand Column + 3 Link Columns + Connect Column */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 text-xs">
-          
+
           {/* Brand & Address Column (Left - 6 Cols) */}
           <div className="md:col-span-6 space-y-4 pr-4">
             <Link href="/" className="flex flex-col items-start group">

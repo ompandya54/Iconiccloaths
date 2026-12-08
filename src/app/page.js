@@ -8,6 +8,8 @@ import DynamicSections from '../components/DynamicSections';
 import StorySection from '../components/StorySection';
 import TrustBadges from '../components/TrustBadges';
 import ShadowsDropSection from '../components/ShadowsDropSection';
+import EditorialManifesto from '../components/EditorialManifesto';
+import CrewTestimonials from '../components/CrewTestimonials';
 import QuickViewModal from '../components/QuickViewModal';
 import VideoModal from '../components/VideoModal';
 import { useCart } from '@/context/CartContext';
@@ -45,6 +47,12 @@ export default function Home() {
 
       {/* New Drop Banner: SHADOWS DROP */}
       <ShadowsDropSection onExploreClick={() => openSearch()} />
+
+      {/* Editorial Line-by-Line Philosophy Section */}
+      <EditorialManifesto />
+
+      {/* Crew Testimonials Section */}
+      <CrewTestimonials />
 
       {/* Modals */}
       <QuickViewModal

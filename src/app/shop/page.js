@@ -1,16 +1,18 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import QuickViewModal from '@/components/QuickViewModal';
 import ProductCard from '@/components/ProductCard';
-import { getProducts } from '@/app/api/productapi';
+import { getProducts, getProductAttributes } from '@/app/api/productapi';
 import { useCart } from '@/context/CartContext';
 import {
   Heart,
   SlidersHorizontal,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   LayoutGrid,
   List,
   Check,
@@ -21,11 +23,34 @@ import {
   Eye
 } from 'lucide-react';
 
+const PAGE_LIMIT = 16;
+
+function getPageNumbers(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(total - 1, current + 1);
+
+  if (left > 2) pages.push('...');
+  for (let p = left; p <= right; p++) pages.push(p);
+  if (right < total - 1) pages.push('...');
+  pages.push(total);
+  return pages;
+}
+
 export default function ShopPage() {
   const { addToCart } = useCart();
+  const gridTopRef = useRef(null);
+
   const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [urlReady, setUrlReady] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [attrColors, setAttrColors] = useState([]);
 
   // Filters State
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -33,11 +58,11 @@ export default function ShopPage() {
   const [selectedSize, setSelectedSize] = useState(null);
   const [selectedColor, setSelectedColor] = useState(null);
   const [maxPrice, setMaxPrice] = useState(2999);
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState(2999);
   const [selectedThemes, setSelectedThemes] = useState([]);
   const [selectedFits, setSelectedFits] = useState([]);
   const [selectedMaterials, setSelectedMaterials] = useState([]);
   const [sortBy, setSortBy] = useState('latest');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
 
   // Modals & Drawers
   const [wishlist, setWishlist] = useState([]);
@@ -60,39 +85,103 @@ export default function ShopPage() {
     setSectionsOpen((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  // Fetch Products with Instant 0ms sessionStorage Hydration & Pure Session Caching
+  // Debounce price slider so dragging does not spam backend requests
   useEffect(() => {
-    // Check if the user reloaded/hard-refreshed the page -> clear session to fetch fresh from server
-    const isReload =
-      typeof window !== 'undefined' &&
-      performance.getEntriesByType?.('navigation')?.[0]?.type === 'reload';
+    if (maxPrice === debouncedMaxPrice) return;
+    const timer = setTimeout(() => {
+      setDebouncedMaxPrice(maxPrice);
+      setCurrentPage(1);
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [maxPrice, debouncedMaxPrice]);
 
-    if (isReload) {
-      try {
-        sessionStorage.removeItem('iconic_shop_products');
-      } catch (e) {}
-    } else {
-      // 1. Instant 0ms Paint from sessionStorage cache -> SKIP network call completely while navigating!
-      try {
-        const cached = sessionStorage.getItem('iconic_shop_products');
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setProducts(parsed);
-            setFilteredProducts(parsed);
-            setLoading(false);
-            return; // <-- Pure session: SKIP network call!
-          }
+  // Fetch distinct filter attributes once for sidebar colors
+  useEffect(() => {
+    let cancelled = false;
+    getProductAttributes()
+      .then((res) => {
+        if (!cancelled && res?.success && Array.isArray(res?.data?.colors)) {
+          setAttrColors(res.data.colors);
         }
-      } catch (e) {
-        // Graceful fallback
-      }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Hydrate initial page & category from browser URL once on mount (hydration-safe)
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const sp = new URLSearchParams(window.location.search);
+      const urlCat = sp.get('category') || 'all';
+      const urlPage = Math.max(Number(sp.get('page')) || 1, 1);
+      setSelectedCategory(urlCat);
+      setCurrentPage(urlPage);
+      setUrlReady(true);
+    };
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
+  // Keep browser address bar URL in sync with active page & category (?page=2&limit=16)
+  useEffect(() => {
+    if (!urlReady || typeof window === 'undefined') return;
+    const sp = new URLSearchParams();
+    if (selectedCategory && selectedCategory !== 'all') {
+      sp.set('category', selectedCategory);
     }
+    sp.set('page', String(currentPage));
+    sp.set('limit', String(PAGE_LIMIT));
+    const qs = sp.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [urlReady, currentPage, selectedCategory]);
+
+  // Backend-Paginated Product Fetch (limit = 16 per page)
+  useEffect(() => {
+    if (!urlReady) return;
+    let cancelled = false;
 
     const fetchApiProducts = async () => {
       try {
         setLoading(true);
-        const data = await getProducts({ limit: 50 });
+        const params = {
+          page: currentPage,
+          limit: PAGE_LIMIT,
+          sort: sortBy,
+        };
+        if (selectedCategory && selectedCategory !== 'all') {
+          params.category = selectedCategory;
+        }
+        if (selectedSubcategories.length > 0) {
+          params.subcategory = selectedSubcategories.join(',');
+        }
+        if (selectedSize) {
+          params.size = selectedSize;
+        }
+        if (selectedColor) {
+          params.color = selectedColor;
+        }
+        if (debouncedMaxPrice < 2999) {
+          params.maxPrice = debouncedMaxPrice;
+        }
+        if (selectedThemes.length > 0) {
+          params.theme = selectedThemes.join(',');
+        }
+        if (selectedFits.length > 0) {
+          params.fit = selectedFits.join(',');
+        }
+        if (selectedMaterials.length > 0) {
+          params.material = selectedMaterials.join(',');
+        }
+
+        const data = await getProducts(params);
+        if (cancelled) return;
+
         const rawList = data?.data || data?.products;
         if (data && data.success && Array.isArray(rawList)) {
           const sanitizedApi = rawList.map((p) => ({
@@ -100,21 +189,41 @@ export default function ShopPage() {
             image: p.image || p.colors?.[0]?.image || '/images/prod_minimal.jpg',
           }));
           setProducts(sanitizedApi);
-          setFilteredProducts(sanitizedApi);
-          try {
-            sessionStorage.setItem('iconic_shop_products', JSON.stringify(sanitizedApi));
-          } catch (e) { }
+          setTotalPages(Math.max(Number(data.pages) || 1, 1));
+          setTotalCount(Number(data.total ?? data.count ?? sanitizedApi.length) || 0);
+        } else {
+          setProducts([]);
+          setTotalPages(1);
+          setTotalCount(0);
         }
       } catch (err) {
-        console.error('Error fetching products from API:', err);
+        if (!cancelled) {
+          console.error('Error fetching products from API:', err);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
-    fetchApiProducts();
-  }, []);
 
-  // Dynamic Colors computed from products & master streetwear palette
+    fetchApiProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    urlReady,
+    currentPage,
+    selectedCategory,
+    selectedSubcategories,
+    selectedSize,
+    selectedColor,
+    debouncedMaxPrice,
+    selectedThemes,
+    selectedFits,
+    selectedMaterials,
+    sortBy,
+  ]);
+
+  // Dynamic Colors computed from products, backend attributes & master streetwear palette
   const availableColors = useMemo(() => {
     const map = new Map();
 
@@ -130,6 +239,15 @@ export default function ShopPage() {
       { name: 'Sand Dune', hex: '#d6c7a1' },
     ];
     presets.forEach((p) => map.set(p.name.toLowerCase(), p));
+
+    attrColors.forEach((name) => {
+      if (name && name.toLowerCase() !== 'default') {
+        const key = name.toLowerCase().trim();
+        if (!map.has(key)) {
+          map.set(key, { name, hex: '#0a0a0c' });
+        }
+      }
+    });
 
     // Also extract all distinct colors from loaded live products
     products.forEach((prod) => {
@@ -160,76 +278,7 @@ export default function ShopPage() {
     });
 
     return Array.from(map.values());
-  }, [products]);
-
-  // Filter & Sort Effect
-  useEffect(() => {
-    let result = [...products];
-
-    // Category Filter
-    if (selectedCategory !== 'all') {
-      result = result.filter(p => p.category === selectedCategory || (selectedCategory === 'oversized' && p.fit?.includes('Oversized')));
-    }
-
-    // Subcategory Filter
-    if (selectedSubcategories.length > 0) {
-      result = result.filter(p =>
-        selectedSubcategories.some(sc => p.subcategory?.toLowerCase().includes(sc.toLowerCase()))
-      );
-    }
-
-    // Size Filter
-    if (selectedSize) {
-      result = result.filter(p => p.sizes?.includes(selectedSize));
-    }
-
-    // Color Filter (Matches full color name or partial word, e.g. "Pitch Black" matches "black")
-    if (selectedColor) {
-      const target = selectedColor.toLowerCase().trim();
-      result = result.filter((p) => {
-        const matchesColors = p.colors?.some((c) => {
-          const cName = (typeof c === 'string' ? c : c?.name || '').toLowerCase().trim();
-          return cName === target || cName.includes(target) || target.includes(cName);
-        });
-        const matchesVariants = p.variants?.some((v) => {
-          const vColor = (v.color || '').toLowerCase().trim();
-          return vColor === target || vColor.includes(target) || target.includes(vColor);
-        });
-        return matchesColors || matchesVariants;
-      });
-    }
-
-    // Price Filter
-    result = result.filter(p => (p.price || 999) <= maxPrice);
-
-    // Theme Filter
-    if (selectedThemes.length > 0) {
-      result = result.filter(p => selectedThemes.includes(p.theme));
-    }
-
-    // Fit Filter
-    if (selectedFits.length > 0) {
-      result = result.filter(p => selectedFits.some(f => p.fit?.toLowerCase().includes(f.toLowerCase())));
-    }
-
-    // Material Filter
-    if (selectedMaterials.length > 0) {
-      result = result.filter(p =>
-        selectedMaterials.some(m => p.material?.toLowerCase().includes(m.toLowerCase()))
-      );
-    }
-
-    // Sorting
-    if (sortBy === 'price-low') {
-      result.sort((a, b) => a.price - b.price);
-    } else if (sortBy === 'price-high') {
-      result.sort((a, b) => b.price - a.price);
-    } else if (sortBy === 'bestsellers') {
-      result = result.filter(p => p.badge === 'BESTSELLER').concat(result.filter(p => p.badge !== 'BESTSELLER'));
-    }
-
-    setFilteredProducts(result);
-  }, [selectedCategory, selectedSubcategories, selectedSize, selectedColor, maxPrice, selectedThemes, selectedFits, selectedMaterials, sortBy, products]);
+  }, [products, attrColors]);
 
   const toggleWishlist = (id) => {
     setWishlist(prev =>
@@ -241,24 +290,28 @@ export default function ShopPage() {
     setSelectedSubcategories(prev =>
       prev.includes(subcat) ? prev.filter(s => s !== subcat) : [...prev, subcat]
     );
+    setCurrentPage(1);
   };
 
   const toggleTheme = (theme) => {
     setSelectedThemes(prev =>
       prev.includes(theme) ? prev.filter(t => t !== theme) : [...prev, theme]
     );
+    setCurrentPage(1);
   };
 
   const toggleFit = (fit) => {
     setSelectedFits(prev =>
       prev.includes(fit) ? prev.filter(f => f !== fit) : [...prev, fit]
     );
+    setCurrentPage(1);
   };
 
   const toggleMaterial = (mat) => {
     setSelectedMaterials(prev =>
       prev.includes(mat) ? prev.filter(m => m !== mat) : [...prev, mat]
     );
+    setCurrentPage(1);
   };
 
   const clearAllFilters = () => {
@@ -267,10 +320,24 @@ export default function ShopPage() {
     setSelectedSize(null);
     setSelectedColor(null);
     setMaxPrice(2999);
+    setDebouncedMaxPrice(2999);
     setSelectedThemes([]);
     setSelectedFits([]);
     setSelectedMaterials([]);
+    setCurrentPage(1);
   };
+
+  const handlePageChange = (nextPage) => {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
+    setCurrentPage(nextPage);
+    if (gridTopRef.current) {
+      gridTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const rangeStart = totalCount === 0 ? 0 : (currentPage - 1) * PAGE_LIMIT + 1;
+  const rangeEnd = Math.min(currentPage * PAGE_LIMIT, totalCount);
+  const pageNumbers = useMemo(() => getPageNumbers(currentPage, totalPages), [currentPage, totalPages]);
 
   return (
     <div className="bg-[#08080a] text-white min-h-screen selection:bg-white selection:text-black font-sans">
@@ -343,7 +410,7 @@ export default function ShopPage() {
             <span className="flex items-center gap-2">
               <SlidersHorizontal className="w-4 h-4" /> Filters
             </span>
-            <span className="text-xs text-neutral-400">({filteredProducts.length} Products)</span>
+            <span className="text-xs text-neutral-400">({totalCount} Products)</span>
           </button>
 
           {/* Left Sidebar Filters Component */}
@@ -375,16 +442,21 @@ export default function ShopPage() {
                 {sectionsOpen.category && (
                   <div className="space-y-2.5 text-neutral-400">
                     {[
-                      { id: 'all', label: 'All Products', count: 120 },
-                      { id: 'oversized', label: 'Oversized Tees', count: 48 },
-                      { id: 'graphic', label: 'Graphic Tees', count: 32 },
-                      { id: 'plain', label: 'Plain Tees', count: 18 },
-                      { id: 'fullsleeve', label: 'Full Sleeve Tees', count: 12 },
-                      { id: 'polo', label: 'Polo T-shirts', count: 10 }
+                      { id: 'all', label: 'All Products' },
+                      { id: 'oversized', label: 'Oversized Tees' },
+                      { id: 'graphic', label: 'Graphic Tees' },
+                      { id: 'essentials', label: 'Essentials' },
+                      { id: 'new-arrivals', label: 'New Arrivals' },
+                      { id: 'plain', label: 'Plain Tees' },
+                      { id: 'fullsleeve', label: 'Full Sleeve Tees' },
+                      { id: 'polo', label: 'Polo T-shirts' }
                     ].map(cat => (
                       <label
                         key={cat.id}
-                        onClick={() => setSelectedCategory(cat.id)}
+                        onClick={() => {
+                          setSelectedCategory(cat.id);
+                          setCurrentPage(1);
+                        }}
                         className="flex items-center justify-between cursor-pointer hover:text-white transition-colors group"
                       >
                         <div className="flex items-center gap-2.5">
@@ -393,7 +465,6 @@ export default function ShopPage() {
                           </div>
                           <span className={selectedCategory === cat.id ? 'text-white font-medium' : ''}>{cat.label}</span>
                         </div>
-                        <span className="text-neutral-600">({cat.count})</span>
                       </label>
                     ))}
                   </div>
@@ -450,7 +521,10 @@ export default function ShopPage() {
                     {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(sz => (
                       <button
                         key={sz}
-                        onClick={() => setSelectedSize(selectedSize === sz ? null : sz)}
+                        onClick={() => {
+                          setSelectedSize(selectedSize === sz ? null : sz);
+                          setCurrentPage(1);
+                        }}
                         className={`h-8 border flex items-center justify-center font-medium transition-all text-2xs ${selectedSize === sz
                           ? 'bg-white text-black border-white'
                           : 'border-white/15 text-neutral-300 hover:border-white/50'
@@ -482,7 +556,10 @@ export default function ShopPage() {
                           <button
                             key={clr.name}
                             type="button"
-                            onClick={() => setSelectedColor(isSelected ? null : clr.name)}
+                            onClick={() => {
+                              setSelectedColor(isSelected ? null : clr.name);
+                              setCurrentPage(1);
+                            }}
                             className={`relative w-6 h-6 rounded-full border transition-all cursor-pointer ${isSelected
                               ? 'border-white ring-2 ring-white ring-offset-2 ring-offset-black scale-110 shadow-md'
                               : 'border-neutral-700 hover:border-neutral-400 hover:scale-105'
@@ -654,22 +731,23 @@ export default function ShopPage() {
           </aside>
 
           {/* Right Product Grid Area */}
-          <div className="flex-1">
+          <div ref={gridTopRef} className="flex-1 scroll-mt-24">
 
             {/* Top Controls Bar above Grid */}
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
               <span className="text-xs uppercase tracking-widest font-bold text-neutral-300 font-syne">
-                {filteredProducts.length} PRODUCTS
+                {totalCount > 0 ? `${rangeStart}–${rangeEnd} OF ${totalCount} PRODUCTS` : '0 PRODUCTS'}
               </span>
 
               <div className="flex items-center gap-4">
-
-
                 {/* Sort Dropdown */}
                 <div className="relative">
                   <select
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
+                    onChange={(e) => {
+                      setSortBy(e.target.value);
+                      setCurrentPage(1);
+                    }}
                     className="bg-[#0a0a0c] border border-white/15 text-xs text-neutral-200 px-3 py-1.5 pr-8 uppercase tracking-wider appearance-none cursor-pointer focus:outline-none focus:border-white"
                   >
                     <option value="latest">Sort by: Latest</option>
@@ -683,7 +761,7 @@ export default function ShopPage() {
             </div>
 
             {/* Product Cards Display Grid */}
-            {loading && products.length === 0 ? (
+            {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="flex flex-col animate-pulse">
@@ -693,7 +771,7 @@ export default function ShopPage() {
                   </div>
                 ))}
               </div>
-            ) : filteredProducts.length === 0 ? (
+            ) : products.length === 0 ? (
               <div className="text-center py-20 border border-white/10 p-8">
                 <Search className="w-10 h-10 text-neutral-600 mx-auto mb-4" />
                 <h3 className="text-lg font-bold font-syne uppercase tracking-wider mb-2">No Products Found</h3>
@@ -706,18 +784,84 @@ export default function ShopPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
-                {filteredProducts.map((prod, idx) => (
-                  <ProductCard
-                    key={prod.slug || prod._id || prod.id || `shop-item-${idx}`}
-                    product={prod}
-                    onQuickView={(p) => setQuickViewProduct(p)}
-                    onAddToCart={(p, clr, sz, qty) => addToCart(p, clr, sz, qty)}
-                    isWishlisted={wishlist.includes(prod.id || prod._id)}
-                    onToggleWishlist={toggleWishlist}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
+                  {products.map((prod, idx) => (
+                    <ProductCard
+                      key={prod.slug || prod._id || prod.id || `shop-item-${idx}`}
+                      product={prod}
+                      onQuickView={(p) => setQuickViewProduct(p)}
+                      onAddToCart={(p, clr, sz, qty) => addToCart(p, clr, sz, qty)}
+                      isWishlisted={wishlist.includes(prod.id || prod._id)}
+                      onToggleWishlist={toggleWishlist}
+                    />
+                  ))}
+                </div>
+
+                {/* Backend Pagination Controls */}
+                {totalPages > 1 && (
+                  <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p className="text-[11px] font-mono uppercase tracking-widest text-neutral-400">
+                      Page <span className="text-white font-bold">{currentPage}</span> of{' '}
+                      <span className="text-white font-bold">{totalPages}</span> • {totalCount} Items
+                    </p>
+
+                    <div className="flex items-center gap-1.5 flex-wrap justify-center">
+                      <button
+                        type="button"
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage <= 1}
+                        className={`inline-flex items-center gap-1 px-3 py-2 border text-xs font-bold uppercase tracking-wider transition-all ${
+                          currentPage <= 1
+                            ? 'border-white/10 text-neutral-600 cursor-not-allowed'
+                            : 'border-white/20 text-white hover:bg-white hover:text-black'
+                        }`}
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        <span>Prev</span>
+                      </button>
+
+                      {pageNumbers.map((item, idx) =>
+                        item === '...' ? (
+                          <span
+                            key={`ellipsis-${idx}`}
+                            className="px-2 py-2 text-xs font-mono text-neutral-500"
+                          >
+                            ...
+                          </span>
+                        ) : (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => handlePageChange(item)}
+                            className={`min-w-[36px] h-9 px-2.5 border text-xs font-mono font-bold transition-all ${
+                              currentPage === item
+                                ? 'bg-white text-black border-white'
+                                : 'bg-transparent text-neutral-300 border-white/15 hover:border-white/50 hover:text-white'
+                            }`}
+                          >
+                            {item}
+                          </button>
+                        )
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage >= totalPages}
+                        className={`inline-flex items-center gap-1 px-3 py-2 border text-xs font-bold uppercase tracking-wider transition-all ${
+                          currentPage >= totalPages
+                            ? 'border-white/10 text-neutral-600 cursor-not-allowed'
+                            : 'border-white/20 text-white hover:bg-white hover:text-black'
+                        }`}
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

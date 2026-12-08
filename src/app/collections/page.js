@@ -1,29 +1,24 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   ArrowRight,
-  Sparkles,
-  Flame,
-  Clock,
-  Layers,
-  Shirt,
-  Scissors,
-  CheckCircle2,
-  SlidersHorizontal,
-  Eye,
-  ShoppingBag,
-  ExternalLink,
+  ChevronLeft,
   ChevronRight,
+  CheckCircle2,
+  Flame,
+  Layers,
   ShieldCheck,
-  Star
+  Star,
 } from 'lucide-react';
 import QuickViewModal from '@/components/QuickViewModal';
-import dynamic from 'next/dynamic';
 import ProductCard from '@/components/ProductCard';
 import IconicLoader from '@/components/IconicLoader';
 import { getProducts } from '@/app/api/productapi';
+import { getActiveSections } from '@/app/api/adminapi';
+import { apiRequest } from '@/app/api/api';
 import { useCart } from '@/context/CartContext';
 
 // Dynamic import with SSR disabled for Three.js WebGL canvas
@@ -32,154 +27,309 @@ const ThreeGarmentShowcase = dynamic(() => import('@/components/ThreeGarmentShow
   loading: () => <IconicLoader fullScreen={false} text="INITIALIZING 3D ATELIER..." />,
 });
 
-// Curated Signature Capsule Drops
-const CAPSULE_DROPS = [
-  {
-    id: 'capsule-midnight',
-    number: 'CAPSULE 01',
-    title: 'SHADOWS & MIDNIGHT',
-    subtitle: 'Gothic Nocturnal & Cyberpunk Streetwear',
-    tag: 'BESTSELLER DROP',
-    tagColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-    description:
-      'All-black heavyweight silhouettes engineered with high-density puff graphics, cryptic typography, and pitch-black reactive dye.',
-    image: '/images/hero_bg_1.jpg',
-    gsm: '260 GSM',
-    fit: 'Drop Shoulder Oversized',
-    fabric: '100% French Terry Cotton',
-    themeFilter: 'Cyberpunk',
-    categoryFilter: 'graphic',
-    stats: '18 pieces remaining',
-  },
-  {
-    id: 'capsule-vintage',
-    number: 'CAPSULE 02',
-    title: 'ACID WASH & RETRO 90S',
-    subtitle: 'Enzyme-Dyed Vintage Aesthetics',
-    tag: 'LIMITED ARCHIVE',
-    tagColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-    description:
-      'Individually hand-distressed and enzyme-washed tees featuring cracked screenprints, raw edges, and authentic 1990s skate culture roots.',
-    image: '/images/cat_collections.jpg',
-    gsm: '240 GSM',
-    fit: 'Boxy Cut',
-    fabric: 'Heavy Combed Cotton',
-    themeFilter: 'Vintage',
-    categoryFilter: 'oversized',
-    stats: 'Limited run of 100 units',
-  },
-  {
-    id: 'capsule-essentials',
-    number: 'CAPSULE 03',
-    title: 'RAW ESSENTIALS MONOCHROME',
-    subtitle: 'Minimalist Luxe Daily Armor',
-    tag: 'CORE UNIFORM',
-    tagColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-    description:
-      'Zero branding, pure architectural shape. Built for timeless layering with heavyweight 280 GSM loopknit construction and pre-shrunk bio-wash.',
-    image: '/images/cat_essentials.jpg',
-    gsm: '280 GSM',
-    fit: 'Relaxed Fit',
-    fabric: 'Ultra-Compact Loopknit',
-    themeFilter: 'Minimal',
-    categoryFilter: 'essentials',
-    stats: 'Permanent in-stock core',
-  },
-  {
-    id: 'capsule-anime',
-    number: 'CAPSULE 04',
-    title: 'TOKYO CYBER & MANGA INK',
-    subtitle: 'Subculture Graphic Capsule',
-    tag: 'NEW DROP',
-    tagColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-    description:
-      'High-contrast Japanese manga line art combined with neon cyberpunk aesthetics and vibrant high-density screen inks.',
-    image: '/images/cat_graphic.jpg',
-    gsm: '240 GSM',
-    fit: 'Oversized Fit',
-    fabric: '100% Organic Cotton',
-    themeFilter: 'Anime',
-    categoryFilter: 'graphic',
-    stats: 'Seasonal exclusive',
-  },
-];
+function getProductCategoryKeys(product) {
+  const keys = [];
+  if (product?.category && typeof product.category === 'object') {
+    if (product.category._id) keys.push(String(product.category._id).toLowerCase());
+    if (product.category.slug) keys.push(String(product.category.slug).toLowerCase());
+    if (product.category.name) keys.push(String(product.category.name).toLowerCase());
+  } else if (typeof product?.category === 'string' && product.category.trim()) {
+    keys.push(product.category.trim().toLowerCase());
+  }
+  if (product?.categoryName) keys.push(String(product.categoryName).trim().toLowerCase());
+  if (product?.categoryLabel) keys.push(String(product.categoryLabel).trim().toLowerCase());
+  return [...new Set(keys)];
+}
 
-// Fit Styles Guide
-const FIT_STYLES = [
-  {
-    name: 'Oversized Fit',
-    badge: 'Streetwear Standard',
-    description: 'Extra room through the chest and body with exaggerated dropped shoulders for the signature loose streetwear silhouette.',
-    measurements: '+3 inches chest ease • Elongated length',
-    gsmRecommended: '240–260 GSM',
-  },
-  {
-    name: 'Boxy Cut',
-    badge: 'High-Fashion Cut',
-    description: 'Square proportions with a wide chest and slightly cropped hem sitting right at the waistline. Pairs perfectly with wide cargos.',
-    measurements: 'Wide pit-to-pit • Cropped bottom hem',
-    gsmRecommended: '260 GSM Heavyweight',
-  },
-  {
-    name: 'Drop Shoulder',
-    badge: 'Relaxed Slouch',
-    description: 'Shoulder seam sits 2–3 inches down the upper arm creating an effortless, non-restrictive slouch with structured sleeves.',
-    measurements: 'Low armhole • Tapered ribbed neck',
-    gsmRecommended: '240 GSM French Terry',
-  },
-  {
-    name: 'Relaxed Fit',
-    badge: 'Everyday Classic',
-    description: 'A refined casual drape that neither clings nor billows. Clean aesthetic suitable for minimalist styling and daily wear.',
-    measurements: 'Standard chest • True-to-size drape',
-    gsmRecommended: '210–220 GSM Cotton',
-  },
-];
+function buildCollectionRows({ categories = [], sections = [], products = [] }) {
+  const rows = [];
+  const usedTitles = new Set();
 
-// Aesthetic Themes Moodboard
-const THEME_MOODS = [
-  { id: 'all', label: 'All Aesthetics', icon: '✦' },
-  { id: 'Street', label: 'Urban Streetwear', icon: '⚡' },
-  { id: 'Vintage', label: '90s Acid Wash', icon: '📼' },
-  { id: 'Cyberpunk', label: 'Tokyo Cyberpunk', icon: '🌆' },
-  { id: 'Anime', label: 'Manga & Subculture', icon: '🎌' },
-  { id: 'Minimal', label: 'Monochrome Minimal', icon: '⚪' },
-  { id: 'Typography', label: 'Heavy Typography', icon: '✒️' },
-];
+  const addRow = (row) => {
+    if (!row?.products?.length) return;
+    const normTitle = row.title.trim().toLowerCase();
+    if (usedTitles.has(normTitle)) return;
+    usedTitles.add(normTitle);
+    rows.push(row);
+  };
+
+  // 1. Live DB Categories matched with active products
+  categories.forEach((cat) => {
+    const catKeys = [cat._id, cat.slug, cat.name]
+      .filter(Boolean)
+      .map((v) => String(v).trim().toLowerCase());
+
+    const matched = products.filter((p) => {
+      const pKeys = getProductCategoryKeys(p);
+      return pKeys.some((pk) => catKeys.includes(pk));
+    });
+
+    if (matched.length > 0) {
+      addRow({
+        id: `col-${cat.slug || cat._id || rows.length}`,
+        eyebrow: cat.slug || 'COLLECTION',
+        title: cat.name,
+        subtitle: cat.description || '',
+        href: `/shop?category=${encodeURIComponent(cat.slug || cat.name)}`,
+        products: matched,
+      });
+    }
+  });
+
+  // 2. Live Admin Sections (curated drops / collections from DB)
+  sections.forEach((sec) => {
+    if (Array.isArray(sec.products) && sec.products.length > 0) {
+      const catParam = sec.category || sec.filterValue;
+      addRow({
+        id: `sec-${sec._id || sec.id || rows.length}`,
+        eyebrow: sec.badgeText || sec.collectionName || 'CURATED DROP',
+        title: sec.title,
+        subtitle: sec.subtitle || '',
+        href: catParam ? `/shop?category=${encodeURIComponent(catParam)}` : '/shop',
+        products: sec.products,
+      });
+    }
+  });
+
+  // 3. Fallback: group directly by product category labels if Categories endpoint had no matches
+  if (rows.length === 0 && products.length > 0) {
+    const byCategory = new Map();
+    products.forEach((p) => {
+      const label =
+        (typeof p.category === 'object' ? p.category?.name : null) ||
+        p.categoryName ||
+        p.categoryLabel ||
+        (typeof p.category === 'string' ? p.category : '') ||
+        'Streetwear';
+      const key = label.trim().toLowerCase();
+      if (!byCategory.has(key)) {
+        byCategory.set(key, { label: label.trim(), items: [] });
+      }
+      byCategory.get(key).items.push(p);
+    });
+
+    byCategory.forEach(({ label, items }, key) => {
+      addRow({
+        id: `cat-${key.replace(/\s+/g, '-')}`,
+        eyebrow: 'COLLECTION',
+        title: label,
+        subtitle: '',
+        href: `/shop?category=${encodeURIComponent(key)}`,
+        products: items,
+      });
+    });
+  }
+
+  // 4. If only 0-1 category rows exist, enrich with live DB Themes so multiple collections show
+  if (rows.length < 2 && products.length > 0) {
+    const byTheme = new Map();
+    products.forEach((p) => {
+      const theme = (p.theme || '').trim();
+      if (!theme) return;
+      const key = theme.toLowerCase();
+      if (!byTheme.has(key)) {
+        byTheme.set(key, { label: theme, items: [] });
+      }
+      byTheme.get(key).items.push(p);
+    });
+
+    byTheme.forEach(({ label, items }, key) => {
+      addRow({
+        id: `theme-${key.replace(/\s+/g, '-')}`,
+        eyebrow: 'AESTHETIC SERIES',
+        title: `${label} Collection`,
+        subtitle: '',
+        href: '/shop',
+        products: items,
+      });
+    });
+  }
+
+  return rows;
+}
+
+function CollectionSliderRow({ row, index, onQuickView, onAddToCart }) {
+  const trackRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const updateScrollButtons = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(updateScrollButtons);
+    window.addEventListener('resize', updateScrollButtons);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateScrollButtons);
+    };
+  }, [row.products.length]);
+
+  const scrollTrack = (direction) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const step = Math.max(el.clientWidth * 0.78, 260);
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  const numLabel = String(index + 1).padStart(2, '0');
+  const hasOverflow = canScrollLeft || canScrollRight;
+
+  return (
+    <section
+      id={row.id}
+      className="py-7 sm:py-9 border-b border-white/[0.07] scroll-mt-24"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Compact Editorial Row Header */}
+        <div className="flex items-end justify-between gap-3 mb-4 sm:mb-5">
+          <div className="min-w-0 space-y-0.5">
+            <span className="text-[10px] font-mono font-bold tracking-[0.26em] text-blue-400 uppercase block">
+              {numLabel} // {row.eyebrow}
+            </span>
+            <div className="flex items-baseline gap-2.5">
+              <h2 className="text-lg sm:text-2xl font-serif font-black tracking-tight uppercase text-white truncate">
+                {row.title}
+              </h2>
+              <span className="text-[11px] font-mono text-gray-500 flex-shrink-0">
+                ({row.products.length})
+              </span>
+            </div>
+            {row.subtitle && (
+              <p className="text-xs text-gray-400 line-clamp-1 max-w-xl">
+                {row.subtitle}
+              </p>
+            )}
+          </div>
+
+          {/* Slider Arrows + View All */}
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            {hasOverflow && (
+              <div className="hidden sm:flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => scrollTrack(-1)}
+                  disabled={!canScrollLeft}
+                  aria-label={`Scroll ${row.title} left`}
+                  className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all ${
+                    canScrollLeft
+                      ? 'border-white/20 bg-white/5 text-white hover:bg-white hover:text-black'
+                      : 'border-white/5 bg-transparent text-white/20 cursor-not-allowed'
+                  }`}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTrack(1)}
+                  disabled={!canScrollRight}
+                  aria-label={`Scroll ${row.title} right`}
+                  className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all ${
+                    canScrollRight
+                      ? 'border-white/20 bg-white/5 text-white hover:bg-white hover:text-black'
+                      : 'border-white/5 bg-transparent text-white/20 cursor-not-allowed'
+                  }`}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            <Link
+              href={row.href}
+              className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-gray-300 hover:text-white transition-colors group whitespace-nowrap"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Horizontal Product Slider */}
+        <div
+          ref={trackRef}
+          onScroll={updateScrollButtons}
+          className="flex gap-3.5 sm:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1"
+        >
+          {row.products.map((product) => (
+            <div
+              key={product._id || product.id}
+              className="w-[62vw] min-w-[205px] max-w-[260px] sm:w-[calc(33.333%-14px)] sm:max-w-none lg:w-[calc(25%-15px)] flex-shrink-0 snap-start"
+            >
+              <ProductCard
+                product={product}
+                onQuickView={onQuickView}
+                onAddToCart={onAddToCart}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function CollectionsPage() {
   const { addToCart } = useCart();
-  const [products, setProducts] = useState([]);
+  const [collectionRows, setCollectionRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedTheme, setSelectedTheme] = useState('all');
   const [quickViewProduct, setQuickViewProduct] = useState(null);
 
   // Email Newsletter state
   const [emailInput, setEmailInput] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
 
-  // Fetch live products
+  // Fetch live Categories, Admin Sections, and Products from DB
   useEffect(() => {
-    async function loadProducts() {
+    let cancelled = false;
+
+    async function loadCollectionsData() {
       setLoading(true);
       try {
-        const res = await getProducts({ limit: 40 });
-        const list = res?.data || res?.products || [];
-        setProducts(list);
+        const [catRes, secRes, prodRes] = await Promise.allSettled([
+          apiRequest('/api/categories'),
+          getActiveSections(),
+          getProducts({ limit: 80 }),
+        ]);
+
+        if (cancelled) return;
+
+        const categories =
+          catRes.status === 'fulfilled'
+            ? catRes.value?.data || catRes.value?.categories || []
+            : [];
+        const sections =
+          secRes.status === 'fulfilled'
+            ? secRes.value?.data || secRes.value?.sections || (Array.isArray(secRes.value) ? secRes.value : [])
+            : [];
+        const products =
+          prodRes.status === 'fulfilled'
+            ? prodRes.value?.data || prodRes.value?.products || []
+            : [];
+
+        const built = buildCollectionRows({
+          categories: Array.isArray(categories) ? categories : [],
+          sections: Array.isArray(sections) ? sections : [],
+          products: Array.isArray(products) ? products : [],
+        });
+
+        setCollectionRows(built);
       } catch (err) {
-        console.error('Error fetching collection products:', err);
+        console.error('Error fetching collections data:', err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
-    loadProducts();
-  }, []);
 
-  // Filtered products for the interactive moodboard
-  const filteredProducts = products.filter((p) => {
-    if (selectedTheme === 'all') return true;
-    return p.theme?.toLowerCase().includes(selectedTheme.toLowerCase());
-  });
+    loadCollectionsData();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#08080a] text-white font-sans antialiased selection:bg-white selection:text-black">
@@ -192,392 +342,144 @@ export default function CollectionsPage() {
         />
       )}
 
-      {/* 3D Real-Time WebGL Wardrobe Exhibit (Optimized 2.18MB model) */}
+      {/* 3D Real-Time WebGL Wardrobe Exhibit */}
       <ThreeGarmentShowcase modelUrl="/models/model_optimized.glb" />
 
-      {/* Navigation Jump Bar */}
-      <div className="bg-[#08080a] border-b border-white/10 py-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-3 text-xs font-bold uppercase tracking-wider">
-          <a
-            href="#capsules"
-            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white text-white hover:text-black transition-all border border-white/15"
-          >
-            Signature Drops
-          </a>
-          <a
-            href="#fits"
-            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white transition-all border border-white/10"
-          >
-            Shop By Fit Cut
-          </a>
-          <a
-            href="#moodboard"
-            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white transition-all border border-white/10"
-          >
-            Aesthetic Themes
-          </a>
-          <a
-            href="#fabric-manifesto"
-            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white transition-all border border-white/10"
-          >
-            Fabric Manifesto
-          </a>
-        </div>
-      </div>
-
-      {/* SECTION 1: SIGNATURE CAPSULE DROPS */}
-      <section id="capsules" className="py-20 sm:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-mono font-bold tracking-[0.3em] text-blue-400 uppercase">
-              // ARCHIVE DROPS
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-tight uppercase text-white">
-              Signature Capsule Series
-            </h2>
-            <p className="text-xs text-gray-400">
-              Each capsule represents a distinct counter-culture aesthetic, fabric weight, and silhouette.
-            </p>
-          </div>
-
-          <Link
-            href="/shop"
-            className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-widest text-white hover:text-gray-300 group"
-          >
-            <span>View All Products in Shop</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-
-        {/* Capsule Cards Grid (2x2 Big Impact Cards) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10">
-          {CAPSULE_DROPS.map((capsule) => (
-            <div
-              key={capsule.id}
-              className="group bg-[#0d0d12] border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between hover:border-white/30 transition-all duration-500"
-            >
-              {/* Image Frame */}
-              <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-black/40">
-                <img
-                  src={capsule.image}
-                  alt={capsule.title}
-                  className="w-full h-full object-cover filter brightness-90 group-hover:brightness-105 group-hover:scale-105 transition-all duration-700 ease-out"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0d0d12] via-transparent to-black/30" />
-
-                {/* Top Badges */}
-                <div className="absolute top-4 left-4 flex items-center space-x-2">
-                  <span className="px-3 py-1 rounded-full bg-black/80 backdrop-blur-md text-[10px] font-mono font-bold text-white border border-white/15 uppercase tracking-wider">
-                    {capsule.number}
-                  </span>
-                  <span
-                    className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border backdrop-blur-md ${capsule.tagColor}`}
-                  >
-                    {capsule.tag}
-                  </span>
-                </div>
-
-                <div className="absolute bottom-4 right-4">
-                  <span className="px-3 py-1 rounded-full bg-black/80 backdrop-blur-md text-[10px] font-bold text-gray-300 border border-white/10">
-                    {capsule.stats}
-                  </span>
-                </div>
-              </div>
-
-              {/* Content Block */}
-              <div className="p-6 sm:p-8 space-y-6 flex-1 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="text-[11px] font-mono font-bold tracking-widest text-blue-400 uppercase">
-                    {capsule.subtitle}
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-serif font-black tracking-tight text-white uppercase group-hover:text-gray-200 transition-colors">
-                    {capsule.title}
-                  </h3>
-                  <p className="text-xs text-gray-400 leading-relaxed">
-                    {capsule.description}
-                  </p>
-                </div>
-
-                {/* Tech Specs Micro-Row */}
-                <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-white/10 text-xs">
-                  <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-0.5">
-                    <span className="text-[9px] font-mono text-gray-500 uppercase block">Weight</span>
-                    <span className="font-bold text-white text-[11px]">{capsule.gsm}</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-0.5">
-                    <span className="text-[9px] font-mono text-gray-500 uppercase block">Cut / Fit</span>
-                    <span className="font-bold text-white text-[11px] truncate block">{capsule.fit}</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-0.5">
-                    <span className="text-[9px] font-mono text-gray-500 uppercase block">Fabric</span>
-                    <span className="font-bold text-white text-[11px] truncate block">{capsule.fabric}</span>
-                  </div>
-                </div>
-
-                {/* CTA Link Button */}
-                <Link
-                  href={`/shop?category=${capsule.categoryFilter}`}
-                  className="w-full flex items-center justify-center space-x-2 py-3.5 rounded-2xl bg-white hover:bg-gray-200 text-black font-bold text-xs uppercase tracking-wider transition-all active:scale-[0.98] shadow-lg shadow-white/5"
-                >
-                  <span>Explore Capsule Products</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* SECTION 2: SHOP BY FIT SILHOUETTE */}
-      <section id="fits" className="py-20 bg-[#060608] border-y border-white/10 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center space-y-2 max-w-xl mx-auto">
-            <span className="text-[11px] font-mono font-bold tracking-[0.3em] text-blue-400 uppercase">
-              // ARCHITECTURAL SILHOUETTES
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-tight uppercase text-white">
-              Shop by Fit Style
-            </h2>
-            <p className="text-xs text-gray-400">
-              Streetwear begins with the drape. Choose your desired structural silhouette engineered for your posture.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {FIT_STYLES.map((fitItem) => (
-              <div
-                key={fitItem.name}
-                className="bg-[#0b0b10] border border-white/10 rounded-3xl p-6 space-y-4 hover:border-white/30 transition-all group flex flex-col justify-between"
+      {/* Compact Live Collection Jump Strip */}
+      {collectionRows.length > 0 && (
+        <div className="bg-[#08080a] border-b border-white/10 py-3">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {collectionRows.map((row, idx) => (
+              <a
+                key={row.id}
+                href={`#${row.id}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white text-gray-300 hover:text-black text-[11px] font-bold uppercase tracking-wider transition-all border border-white/10 whitespace-nowrap flex-shrink-0"
               >
-                <div className="space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white group-hover:scale-110 group-hover:border-blue-500/50 transition-all">
-                    <Scissors className="w-5 h-5 text-blue-400" />
-                  </div>
-
-                  <div>
-                    <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest block">
-                      {fitItem.badge}
-                    </span>
-                    <h3 className="text-lg font-bold uppercase text-white mt-0.5">
-                      {fitItem.name}
-                    </h3>
-                  </div>
-
-                  <p className="text-xs text-gray-400 leading-relaxed">
-                    {fitItem.description}
-                  </p>
-                </div>
-
-                <div className="space-y-3 pt-3 border-t border-white/10">
-                  <div className="text-[11px] text-gray-300 font-mono space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Spec:</span>
-                      <span className="font-bold text-white text-[10px]">{fitItem.measurements}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">GSM:</span>
-                      <span className="font-bold text-blue-400 text-[10px]">{fitItem.gsmRecommended}</span>
-                    </div>
-                  </div>
-
-                  <Link
-                    href={`/shop`}
-                    className="w-full flex items-center justify-center space-x-1.5 py-2.5 rounded-xl bg-white/5 hover:bg-white text-gray-300 hover:text-black font-bold text-xs uppercase tracking-wider transition-all border border-white/10"
-                  >
-                    <span>View {fitItem.name}</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
+                <span className="text-[10px] font-mono opacity-60">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span>{row.title}</span>
+              </a>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 3: AESTHETIC THEMES MOODBOARD (INTERACTIVE FILTER) */}
-      <section id="moodboard" className="py-20 sm:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-6">
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-mono font-bold tracking-[0.3em] text-blue-400 uppercase">
-              // DESIGN CLASSIFICATION
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-tight uppercase text-white">
-              Shop by Aesthetic Theme
-            </h2>
-            <p className="text-xs text-gray-400">
-              Filter drops by subculture vibe, visual graphics, and counter-culture design DNA.
-            </p>
-          </div>
-
-          <div className="text-xs font-mono text-gray-400">
-            Displaying <span className="font-bold text-white">{filteredProducts.length}</span> live items
-          </div>
-        </div>
-
-        {/* Theme Pills Switcher */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {THEME_MOODS.map((theme) => (
-            <button
-              key={theme.id}
-              onClick={() => setSelectedTheme(theme.id)}
-              className={`flex items-center space-x-2 px-4 py-2.5 rounded-2xl text-xs font-bold uppercase tracking-wider transition-all border ${
-                selectedTheme === theme.id
-                  ? 'bg-white text-black border-white shadow-lg shadow-white/10'
-                  : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 border-white/10'
-              }`}
+            <Link
+              href="/shop"
+              className="ml-auto inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white text-white hover:text-black text-[11px] font-bold uppercase tracking-wider transition-all border border-white/15 whitespace-nowrap flex-shrink-0"
             >
-              <span>{theme.icon}</span>
-              <span>{theme.label}</span>
-            </button>
-          ))}
+              <span>All Shop</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
         </div>
+      )}
 
-        {/* Dynamic Products Grid Matching Selected Theme */}
-        {loading ? (
-          <IconicLoader fullScreen={false} />
-        ) : filteredProducts.length === 0 ? (
-          <div className="py-16 text-center space-y-3 bg-[#0d0d12] border border-white/10 rounded-3xl p-8">
-            <p className="text-sm font-bold text-gray-300">
-              No products found under "{selectedTheme}" at this moment.
-            </p>
-            <button
-              onClick={() => setSelectedTheme('all')}
-              className="px-4 py-2 bg-white text-black rounded-xl text-xs font-bold uppercase tracking-wider"
-            >
-              Reset to All Themes
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {filteredProducts.slice(0, 8).map((product) => (
-              <ProductCard
-                key={product._id || product.id}
-                product={product}
-                onQuickView={setQuickViewProduct}
-              />
-            ))}
-          </div>
-        )}
-
-        <div className="text-center pt-4">
+      {/* LIVE DB COLLECTION SLIDERS */}
+      {loading ? (
+        <div className="py-16">
+          <IconicLoader fullScreen={false} text="LOADING COLLECTIONS..." />
+        </div>
+      ) : collectionRows.length === 0 ? (
+        <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+          <p className="text-sm text-gray-400">
+            No active collections found right now. Explore the full catalog in the shop.
+          </p>
           <Link
             href="/shop"
-            className="inline-flex items-center space-x-2 px-8 py-3.5 rounded-2xl bg-white hover:bg-gray-200 text-black font-bold text-xs uppercase tracking-wider transition-all shadow-xl shadow-white/5"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white hover:bg-gray-200 text-black font-bold text-xs uppercase tracking-wider transition-all"
           >
-            <span>Explore Entire Storefront Catalog</span>
+            <span>Explore Shop</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
+        </section>
+      ) : (
+        <div>
+          {collectionRows.map((row, index) => (
+            <CollectionSliderRow
+              key={row.id}
+              row={row}
+              index={index}
+              onQuickView={setQuickViewProduct}
+              onAddToCart={addToCart}
+            />
+          ))}
         </div>
-      </section>
+      )}
 
-      {/* SECTION 4: FABRIC & CRAFT MANIFESTO */}
-      <section id="fabric-manifesto" className="py-20 bg-[#060608] border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center space-y-2 max-w-xl mx-auto">
-            <span className="text-[11px] font-mono font-bold tracking-[0.3em] text-blue-400 uppercase">
-              // NO CUT CORNERS
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-tight uppercase text-white">
-              The Fabric &amp; Craft Manifesto
-            </h2>
-            <p className="text-xs text-gray-400">
-              Why our tees feel different from commercial fast fashion brands.
-            </p>
+      {/* COMPACT CRAFT STRIP & VIP DROP LIST */}
+      <section className="py-10 sm:py-12 bg-[#060608]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          {/* 3-Column Compact Fabric Specs */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 bg-[#0b0b10] border border-white/10 rounded-2xl px-4 py-3">
+              <Layers className="w-4 h-4 text-blue-400 flex-shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white uppercase tracking-wider">240–280 GSM Terry</p>
+                <p className="text-[11px] text-gray-400 truncate">Heavyweight structured drape</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 bg-[#0b0b10] border border-white/10 rounded-2xl px-4 py-3">
+              <ShieldCheck className="w-4 h-4 text-blue-400 flex-shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white uppercase tracking-wider">Double Bio-Wash</p>
+                <p className="text-[11px] text-gray-400 truncate">Pre-shrunk enzyme finish</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 bg-[#0b0b10] border border-white/10 rounded-2xl px-4 py-3">
+              <Star className="w-4 h-4 text-blue-400 flex-shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white uppercase tracking-wider">High-Density Puff</p>
+                <p className="text-[11px] text-gray-400 truncate">Crack-proof cured prints</p>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[#0b0b10] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-blue-400">
-                <Layers className="w-6 h-6 stroke-[1.75]" />
+          {/* Compact Inline VIP Early Access Bar */}
+          <div className="bg-[#0b0b10] border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0">
+                <Flame className="w-5 h-5 text-amber-400" />
               </div>
-              <h3 className="text-base font-bold text-white uppercase tracking-wider">
-                240–280 GSM French Terry
-              </h3>
-              <p className="text-xs text-gray-400 leading-relaxed">
-                We reject 160–180 GSM lightweight fast-fashion fabrics. Our pieces maintain a thick, structured drape that doesn't cling to the body and creates architectural streetwear lines.
-              </p>
-            </div>
-
-            <div className="bg-[#0b0b10] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-blue-400">
-                <ShieldCheck className="w-6 h-6 stroke-[1.75]" />
+              <div>
+                <h3 className="text-sm sm:text-base font-serif font-black uppercase tracking-tight text-white">
+                  VIP Early Access Drops
+                </h3>
+                <p className="text-xs text-gray-400">
+                  Private 2-hour early links before limited capsules go public.
+                </p>
               </div>
-              <h3 className="text-base font-bold text-white uppercase tracking-wider">
-                Double Bio-Wash Enzyme Finish
-              </h3>
-              <p className="text-xs text-gray-400 leading-relaxed">
-                Pre-treated through two cycles of natural enzyme washing to eliminate fabric shrinkage completely, creating a buttery-soft hand feel without compromising heavyweight density.
-              </p>
             </div>
 
-            <div className="bg-[#0b0b10] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-blue-400">
-                <Star className="w-6 h-6 stroke-[1.75]" />
+            {isSubscribed ? (
+              <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>You&apos;re on the VIP drop list!</span>
               </div>
-              <h3 className="text-base font-bold text-white uppercase tracking-wider">
-                High-Density Puff Inks
-              </h3>
-              <p className="text-xs text-gray-400 leading-relaxed">
-                Tactile 3D puff and cured plastisol inks that won't peel, crack, or fade even after 50+ machine washes. Each design is cured at high temperatures to bind permanently with cotton fibers.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 5: VIP EARLY ACCESS NEWSLETTER */}
-      <section className="py-20 border-t border-white/10 bg-gradient-to-b from-[#08080a] to-[#040405] relative overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6 relative z-10">
-          <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-white">
-            <Flame className="w-6 h-6 text-amber-400 animate-bounce" />
-          </div>
-
-          <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-tight uppercase text-white">
-            Access Capsule 05 Before It Drops
-          </h2>
-
-          <p className="text-xs sm:text-sm text-gray-400 max-w-lg mx-auto">
-            Our capsule drops are produced in strictly limited runs of 100 units. Enter your email to receive private 2-hour early access links before public releases.
-          </p>
-
-          {isSubscribed ? (
-            <div className="inline-flex items-center space-x-2 px-6 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>You're on the VIP early-access roster!</span>
-            </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (emailInput.trim()) {
-                  setIsSubscribed(true);
-                }
-              }}
-              className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto pt-2"
-            >
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="Enter your email address..."
-                required
-                className="w-full bg-white/5 border border-white/15 rounded-2xl px-4 py-3 text-xs text-white placeholder-gray-500 outline-none focus:border-white focus:bg-white/10 transition-all font-medium"
-              />
-              <button
-                type="submit"
-                className="w-full sm:w-auto px-6 py-3 bg-white text-black font-bold text-xs uppercase tracking-wider rounded-2xl hover:bg-gray-200 transition-all flex-shrink-0 shadow-lg active:scale-95"
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (emailInput.trim()) setIsSubscribed(true);
+                }}
+                className="flex items-center gap-2 w-full md:w-auto"
               >
-                Join Drop List
-              </button>
-            </form>
-          )}
-
-          <div className="text-[10px] text-gray-500 uppercase tracking-widest pt-2">
-            No spam. Only drop links &amp; secret discount codes.
+                <input
+                  type="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="Enter your email..."
+                  required
+                  className="w-full md:w-64 bg-white/5 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-gray-500 outline-none focus:border-white transition-all"
+                />
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 bg-white text-black font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-gray-200 transition-all flex-shrink-0 active:scale-95"
+                >
+                  Join
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </section>
     </div>
   );
 }
-
