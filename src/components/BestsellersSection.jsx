@@ -29,7 +29,7 @@ export default function BestsellersSection({ onAddToCart, onQuickView }) {
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setProductsList(parsed);
+            setProductsList(parsed.slice(0, 4));
             setLoading(false);
             return; // <-- Pure session: SKIP network call!
           }
@@ -40,12 +40,13 @@ export default function BestsellersSection({ onAddToCart, onQuickView }) {
     async function loadLiveBestsellers() {
       try {
         setLoading(true);
-        const res = await getBestsellers(8);
+        const res = await getBestsellers(4);
         const list = res?.data || res?.products || (Array.isArray(res) ? res : []);
         if (Array.isArray(list) && list.length > 0) {
-          setProductsList(list);
+          const limitedList = list.slice(0, 4);
+          setProductsList(limitedList);
           try {
-            sessionStorage.setItem('iconic_bestsellers', JSON.stringify(list));
+            sessionStorage.setItem('iconic_bestsellers', JSON.stringify(limitedList));
           } catch (e) { }
         }
       } catch (err) {
@@ -106,11 +107,11 @@ export default function BestsellersSection({ onAddToCart, onQuickView }) {
           </div>
         </div>
 
-        {/* 5 Product Cards Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
+        {/* 4 Product Cards Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
           {loading && productsList.length === 0 ? (
             // Skeleton Loading Placeholders
-            Array.from({ length: 5 }).map((_, i) => (
+            Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="flex flex-col animate-pulse">
                 <div className="aspect-[3/4] bg-neutral-900 border border-white/5 mb-3" />
                 <div className="h-3 bg-neutral-800 rounded w-3/4 mb-2" />
@@ -118,7 +119,7 @@ export default function BestsellersSection({ onAddToCart, onQuickView }) {
               </div>
             ))
           ) : (
-            productsList.map((product) => (
+            productsList.slice(0, 4).map((product) => (
               <ProductCard
                 key={product.id || product._id}
                 product={product}

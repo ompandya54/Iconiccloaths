@@ -342,7 +342,7 @@ export default function ViewProductPage() {
                   <div className={`p-2.5 rounded-lg border text-center font-bold ${
                     product.isFeatured ? 'bg-purple-50 border-purple-200 text-purple-800' : 'bg-slate-50 border-slate-200 text-slate-400'
                   }`}>
-                    {product.isFeatured ? '✓ Spotlight Hero' : '○ Standard'}
+                    {product.isFeatured ? '✓ Featured (isFeatured)' : '○ Standard'}
                   </div>
                   <div className={`p-2.5 rounded-lg border text-center font-bold ${
                     product.isNewArrival !== false ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-slate-50 border-slate-200 text-slate-400'

@@ -95,9 +95,9 @@ export default function DynamicSections({ onAddToCart, onQuickView }) {
               </div>
             </div>
 
-            {/* Product Cards Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {section.products?.map((product) => (
+            {/* Product Cards Grid (4 per row on desktop/tablet, 2 per row on mobile - no slider) */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+              {(section.products || []).slice(0, Number(section.limit) || 8).map((product) => (
                 <ProductCard
                   key={product.id || product._id}
                   product={product}

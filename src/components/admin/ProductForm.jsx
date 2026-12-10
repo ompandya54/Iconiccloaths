@@ -1928,7 +1928,7 @@ export default function ProductForm({
                   </div>
                 </label>
 
-                {/* 3. Featured Hero */}
+                {/* 3. Featured */}
                 <label className={`flex items-center space-x-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
                   formData.isFeatured
                     ? 'border-purple-300 bg-purple-50/70 text-purple-950 shadow-sm'
@@ -1941,8 +1941,8 @@ export default function ProductForm({
                     className="w-4 h-4 accent-purple-600 rounded cursor-pointer"
                   />
                   <div>
-                    <span className="font-bold block">Spotlight Drop</span>
-                    <span className="text-[10px] text-slate-500">Homepage Hero / Grid</span>
+                    <span className="font-bold block">Featured</span>
+                    <span className="text-[10px] text-slate-500">isFeatured • Homepage Grid</span>
                   </div>
                 </label>
 

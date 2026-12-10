@@ -217,6 +217,7 @@ export default function AdminSectionsPage() {
         const id = editingSection._id || editingSection.id;
         const res = await updateSection(id, payload);
         if (res && res.success !== false) {
+          try { sessionStorage.removeItem('iconic_active_sections'); } catch (e) {}
           if (showToast) showToast(`Section "${payload.title}" updated successfully!`, 'success');
           setIsModalOpen(false);
           fetchData();
@@ -226,6 +227,7 @@ export default function AdminSectionsPage() {
       } else {
         const res = await createSection(payload);
         if (res && res.success !== false) {
+          try { sessionStorage.removeItem('iconic_active_sections'); } catch (e) {}
           if (showToast) showToast(`Section "${payload.title}" created successfully!`, 'success');
           setIsModalOpen(false);
           fetchData();
@@ -250,6 +252,7 @@ export default function AdminSectionsPage() {
     try {
       const res = await toggleSectionStatus(id);
       if (res && res.success !== false) {
+        try { sessionStorage.removeItem('iconic_active_sections'); } catch (e) {}
         const updatedStatus = res.data?.isActive ?? res.section?.isActive ?? !sec.isActive;
         setSections((prev) =>
           prev.map((s) => ((s._id || s.id) === id ? { ...s, isActive: updatedStatus } : s))
@@ -280,6 +283,7 @@ export default function AdminSectionsPage() {
     try {
       const res = await deleteSection(id);
       if (res && res.success !== false) {
+        try { sessionStorage.removeItem('iconic_active_sections'); } catch (e) {}
         setSections((prev) => prev.filter((s) => (s._id || s.id) !== id));
         if (showToast) showToast(`Deleted "${sectionToDelete.title}" section`, 'success');
         setDeleteModalOpen(false);
@@ -778,12 +782,12 @@ export default function AdminSectionsPage() {
 
                 <div className="space-y-1">
                   <label className="block font-bold text-slate-700">
-                    Max Products Limit
+                    Max Products Limit <span className="text-[10px] font-normal text-slate-400">(4/row)</span>
                   </label>
                   <input
                     type="number"
-                    min="2"
-                    max="30"
+                    min="1"
+                    max="40"
                     value={formData.limit}
                     onChange={(e) => handleInputChange('limit', e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 font-bold focus:bg-white focus:border-blue-500 outline-none font-mono"
