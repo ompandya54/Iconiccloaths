@@ -24,8 +24,8 @@ html, body {
   background-color: var(--bg-dark);
   color: var(--text-main);
   font-family: 'Inter', sans-serif;
-  overflow-x: hidden;
-  scroll-behavior: smooth;
+  /* clip (not hidden) so position: sticky keeps working; Lenis owns smooth scrolling */
+  overflow-x: clip;
 }
 
 /* Custom Typography Utility */
@@ -126,6 +126,12 @@ html.lenis body {
 
 .animate-marquee:hover {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
 }
 
 /* Iconic Luxury Minimal Text Light Sweep (Left to Right) */

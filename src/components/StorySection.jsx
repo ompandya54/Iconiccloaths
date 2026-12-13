@@ -1,114 +1,82 @@
 'use client';
 
-import Link from 'next/link';
-import { Play /*, ArrowRight */ } from 'lucide-react';
+import { useRef, useEffect, useState } from 'react';
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
+import { Play } from 'lucide-react';
+import CurtainReveal from '@/components/home/CurtainReveal';
 
 export default function StorySection({ onOpenVideo }) {
+  const ref = useRef(null);
+  const reduceMotion = useReducedMotion();
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const imageY = useTransform(scrollYProgress, [0, 1], ['-8%', '8%']);
+  const parallax = isDesktop && !reduceMotion;
+
   return (
-    <section id="story" className="pt-12 sm:pt-16 pb-8 bg-[#08080a] relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch border border-white/10 bg-[#0e0e12] rounded-none overflow-hidden">
-          
-          {/* Left Panel: WEAR YOUR STORY with Model on Stairs */}
-          <div className="lg:col-span-6 relative min-h-[380px] sm:min-h-[440px] flex flex-col justify-between p-8 sm:p-10 group border-b lg:border-b-0 lg:border-r border-white/10">
-            <img
-              src="/images/story_stairs_model.jpg"
-              alt="Wear Your Story Model"
-              className="absolute inset-0 w-full h-full object-cover filter brightness-[0.80] group-hover:scale-105 transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
+    <section
+      id="story"
+      ref={ref}
+      className="relative overflow-hidden bg-[#08080a] min-h-[92svh] lg:min-h-[100svh] flex flex-col justify-end"
+    >
+      {/* Full-bleed photograph (oversized so the parallax never reveals an edge) */}
+      <motion.div
+        className="absolute inset-x-0 -top-[10%] h-[120%]"
+        style={parallax ? { y: imageY } : undefined}
+      >
+        <img
+          src="/images/story_stairs_model.jpg"
+          alt="Model in Iconic Cloths streetwear sitting on city stairs at night"
+          loading="lazy"
+          className="h-full w-full object-cover object-[60%_center] brightness-[0.62]"
+        />
+      </motion.div>
+      <div className="absolute inset-0 bg-gradient-to-t from-[#08080a] via-[#08080a]/30 to-[#08080a]/50" />
 
-            {/* Top Left Headline */}
-            <div className="relative z-10 space-y-1">
-              <h2 className="font-sans font-black text-3xl sm:text-4xl text-white uppercase tracking-tight leading-none">
-                WEAR<br />
-                YOUR<br />
-                STORY
-              </h2>
-              <div className="w-10 h-0.5 bg-white mt-3" />
-            </div>
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-20 pt-32">
+        <CurtainReveal className="inline-block">
+          <h2 className="font-sans font-black uppercase text-[#e8e6e1] tracking-[-0.045em] leading-[0.82] text-[19vw] sm:text-[15vw] lg:text-[11.5rem]">
+            Wear
+            <br />
+            your story
+          </h2>
+        </CurtainReveal>
 
-            {/* Bottom Left Watch Film CTA */}
-            <div className="relative z-10 pt-8">
-              <button
-                onClick={onOpenVideo}
-                className="inline-flex items-center space-x-3 text-white hover:text-gray-300 transition-all text-xs font-bold uppercase tracking-wider group/btn"
-              >
-                <div className="w-9 h-9 rounded-full border border-white/60 flex items-center justify-center bg-black/40 group-hover/btn:bg-white group-hover/btn:text-black transition-all">
-                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                </div>
-                <span>Watch Film</span>
-              </button>
-            </div>
+        <div className="mt-10 sm:mt-14 grid gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-5 lg:col-start-1">
+            <h3 className="font-sans font-black uppercase text-[#e8e6e1] text-xl sm:text-2xl tracking-tight leading-tight">
+              Built for the different
+            </h3>
+            <p className="mt-3 text-[15px] leading-relaxed text-[#b5b7c0] max-w-md">
+              Iconic Cloths is more than a brand — it&apos;s a mindset. We create premium streetwear
+              for people who think differently, move differently and live with purpose.
+            </p>
           </div>
 
-          {/* Middle Panel: OUR STORY - BUILT FOR THE DIFFERENT */}
-          <div className="lg:col-span-3 bg-[#08080a] p-8 sm:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
-            <div className="space-y-4">
-              <span className="text-[11px] font-semibold tracking-[0.25em] text-gray-400 uppercase block">
-                OUR STORY
+          <div className="lg:col-span-4 lg:col-start-9 flex flex-col gap-6 lg:items-end">
+            <p className="font-sans font-black uppercase text-[#e8e6e1]/80 text-sm tracking-[0.02em] lg:text-right">
+              Good clothes, better people.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenVideo}
+              className="group inline-flex items-center gap-4 self-start lg:self-end text-[#e8e6e1] text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[#e8e6e1]/60 transition-colors group-hover:bg-[#e8e6e1] group-hover:text-black">
+                <Play className="h-4 w-4 fill-current ml-0.5" />
               </span>
-              <h3 className="font-sans font-black text-2xl sm:text-3xl text-white uppercase tracking-tight leading-tight">
-                BUILT FOR<br />THE DIFFERENT
-              </h3>
-              <p className="text-xs text-gray-300 font-normal leading-relaxed pt-2">
-                Iconic Cloths is more than a brand — it's a mindset. We create premium streetwear for people who think differently, move differently and live with purpose.
-              </p>
-            </div>
-
-            {/* Learn More / About link commented out
-            <div className="pt-8">
-              <Link
-                href="/about"
-                className="inline-flex items-center space-x-3 bg-white text-black hover:bg-gray-200 transition-colors px-6 py-3 rounded-none text-xs font-bold uppercase tracking-widest"
-              >
-                <span>LEARN MORE</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-            */}
+              Watch the film
+            </button>
           </div>
-
-          {/* Right Panel: Stencil Wall Artwork */}
-          <div className="lg:col-span-3 relative min-h-[340px] bg-[#141418] flex flex-col justify-between p-8 sm:p-10">
-            {/* Spotlight Beam effect overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-transparent to-transparent pointer-events-none" />
-            <img
-              src="https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=600&auto=format&fit=crop"
-              alt="Wall texture"
-              className="absolute inset-0 w-full h-full object-cover filter grayscale contrast-125 brightness-40 mix-blend-overlay"
-            />
-
-            <div className="relative z-10 flex flex-col justify-between h-full space-y-8">
-              <div className="space-y-1">
-                <p className="font-sans font-black text-3xl sm:text-4xl tracking-tight text-white uppercase leading-none opacity-90">
-                  GOOD
-                </p>
-                <p className="font-sans font-black text-3xl sm:text-4xl tracking-tight text-white uppercase leading-none opacity-90">
-                  CLOTHES
-                </p>
-                <p className="font-sans font-black text-3xl sm:text-4xl tracking-tight text-white uppercase leading-none opacity-90">
-                  BETTER
-                </p>
-                <p className="font-sans font-black text-3xl sm:text-4xl tracking-tight text-white uppercase leading-none opacity-90">
-                  PEOPLE
-                </p>
-              </div>
-
-              {/* Stacked Logo Print at bottom */}
-              <div className="pt-4 border-t border-white/10">
-                <div className="flex flex-col items-start">
-                  <span className="font-serif text-sm font-bold tracking-[0.25em] text-white uppercase leading-none">
-                    ICONIC
-                  </span>
-                  <span className="font-sans text-[8px] font-medium tracking-[0.45em] text-gray-400 uppercase mt-0.5">
-                    CLOTHS
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
         </div>
       </div>
     </section>

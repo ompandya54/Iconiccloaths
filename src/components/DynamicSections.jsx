@@ -1,12 +1,29 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { ArrowRight, Clock } from 'lucide-react';
+import { useState, useEffect, Fragment } from 'react';
 import { getActiveSections } from '@/app/api/adminapi';
-import ProductCard from '@/components/ProductCard';
+import SectionHeader from '@/components/home/SectionHeader';
+import ProductGrid from '@/components/home/ProductGrid';
+import CurtainReveal from '@/components/home/CurtainReveal';
 
-export default function DynamicSections({ onAddToCart, onQuickView }) {
+// Brand photography used for the editorial panel when an admin section has no bannerImage.
+const FALLBACK_IMAGES = [
+  '/images/cat_graphic.jpg',
+  '/images/cat_essentials.jpg',
+  '/images/cat_collections.jpg',
+  '/images/cat_oversized.jpg',
+];
+
+function toHttps(src) {
+  return typeof src === 'string' ? src.replace(/^http:\/\//i, 'https://') : src;
+}
+
+/**
+ * Homepage sections configured from Admin → Sections.
+ * `interlude` (optional) is rendered after the first section, so an editorial
+ * moment can break up consecutive product rows.
+ */
+export default function DynamicSections({ onAddToCart, onQuickView, interlude = null }) {
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -55,61 +72,58 @@ export default function DynamicSections({ onAddToCart, onQuickView }) {
     loadSections();
   }, []);
 
-  if (loading || sections.length === 0) return null;
+  const visible = sections.filter((s) => Array.isArray(s.products) && s.products.length > 0);
+
+  if (loading || visible.length === 0) return interlude;
 
   return (
-    <div className="space-y-16 pb-16 bg-[#08080a]">
-      {sections.map((section) => (
-        <section key={section.id || section._id} className="relative">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            {/* Section Header */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4 border-b border-white/10 pb-4">
-              <div>
-                {section.badgeText && (
-                  <span className="inline-block px-2.5 py-0.5 mb-2 text-[10px] font-black uppercase tracking-wider bg-white text-black rounded-sm">
-                    {section.badgeText}
-                  </span>
-                )}
-                <h2 className="font-sans font-black text-2xl sm:text-3xl text-white uppercase tracking-tight">
-                  {section.title}
-                </h2>
-                {section.subtitle && (
-                  <p className="text-xs text-gray-400 mt-1">{section.subtitle}</p>
-                )}
-              </div>
+    <>
+      {visible.map((section, idx) => {
+        const products = section.products.slice(0, Number(section.limit) || 8);
+        const banner = section.bannerImage ? toHttps(section.bannerImage) : null;
+        // Alternate between ink and charcoal bands so consecutive rows read as separate chapters.
+        const band = idx % 2 === 0 ? 'bg-[#08080a]' : 'bg-[#0e0e11]';
 
-              <div className="flex items-center space-x-4">
-                {section.countdownEndsAt && (
-                  <div className="flex items-center space-x-1.5 text-xs text-yellow-400 font-mono font-bold bg-yellow-400/10 px-3 py-1.5 rounded-full border border-yellow-400/20">
-                    <Clock className="w-3.5 h-3.5 animate-pulse" />
-                    <span>Limited Time Drop</span>
-                  </div>
-                )}
-                <Link
+        return (
+          <Fragment key={section.id || section._id || idx}>
+            <section className={`${band} py-20 sm:py-24`}>
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <SectionHeader
+                  title={section.title}
+                  subtitle={section.subtitle}
+                  badgeText={section.badgeText}
+                  countdownEndsAt={section.countdownEndsAt}
                   href="/shop"
-                  className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-gray-300 hover:text-white transition-colors"
-                >
-                  <span>Explore All</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
+                  linkLabel="Shop all"
+                />
 
-            {/* Product Cards Grid (4 per row on desktop/tablet, 2 per row on mobile - no slider) */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-              {(section.products || []).slice(0, Number(section.limit) || 8).map((product) => (
-                <ProductCard
-                  key={product.id || product._id}
-                  product={product}
+                {/* Campaign banner, only when the admin has set one and the row is already full */}
+                {banner && products.length >= 4 && (
+                  <CurtainReveal className="mb-8 sm:mb-10">
+                    <div className="relative aspect-[4/3] sm:aspect-[21/9] overflow-hidden bg-[#111114]">
+                      <img
+                        src={banner}
+                        alt={section.title}
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    </div>
+                  </CurtainReveal>
+                )}
+
+                <ProductGrid
+                  products={products}
                   onAddToCart={onAddToCart}
                   onQuickView={onQuickView}
+                  fillerImage={banner || FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length]}
+                  fillerTitle={section.title}
                 />
-              ))}
-            </div>
-          </div>
-        </section>
-      ))}
-    </div>
+              </div>
+            </section>
+            {idx === 0 && interlude}
+          </Fragment>
+        );
+      })}
+    </>
   );
 }
-

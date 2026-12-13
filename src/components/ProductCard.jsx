@@ -50,6 +50,12 @@ export default function ProductCard({
     ? '/images/prod_minimal.jpg'
     : (typeof rawImage === 'string' ? rawImage.replace(/^http:\/\//i, 'https://') : '/images/prod_minimal.jpg');
 
+  // Second gallery image, revealed on hover when the product has one
+  const rawSecondary = Array.isArray(product.images)
+    ? product.images.find((src) => typeof src === 'string' && src && src !== rawImage)
+    : null;
+  const secondaryImage = !imgError && rawSecondary ? rawSecondary.replace(/^http:\/\//i, 'https://') : null;
+
   // Pricing & Discounts
   const priceNum = Number(product.price) || 0;
   const originalPriceNum = Number(product.originalPrice) || 0;
@@ -107,107 +113,119 @@ export default function ProductCard({
 
   return (
     <div className={`group flex flex-col justify-between ${className}`}>
-      {/* Product Image Frame (Clean 3:4 Luxury Streetwear View) */}
-      <div className={`relative ${aspectRatio} bg-[#121216] overflow-hidden border border-white/10 group-hover:border-white/30 transition-all duration-300 mb-2.5`}>
-        <Link href={targetHref} className="block w-full h-full">
+      {/* Product image frame */}
+      <div className={`relative ${aspectRatio} bg-[#111114] overflow-hidden mb-3`}>
+        <Link
+          href={targetHref}
+          className="block w-full h-full focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+        >
           <img
             src={displayImage}
             alt={product.name || 'Iconic Streetwear'}
+            loading="lazy"
             onError={() => setImgError(true)}
-            className="w-full h-full object-cover filter brightness-[0.96] group-hover:scale-105 transition-transform duration-700 ease-out"
+            className={`absolute inset-0 w-full h-full object-cover transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              secondaryImage ? 'sm:group-hover:opacity-0' : 'group-hover:scale-[1.04]'
+            } ${isProdOut ? 'opacity-60' : ''}`}
           />
+          {secondaryImage && (
+            <img
+              src={secondaryImage}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover opacity-0 scale-[1.04] transition-all duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:opacity-100 sm:group-hover:scale-100"
+            />
+          )}
         </Link>
 
-        {/* Top-Left Badge (Sold Out / Custom Badge / Discount) */}
+        {/* Top-left badge: sold out, custom badge, or real discount */}
         {isProdOut ? (
-          <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider bg-red-600/90 text-white backdrop-blur-md border border-red-500/30">
-            Sold Out
+          <span className="absolute top-3 left-3 z-10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] bg-[#08080a] text-[#e8e6e1]">
+            Sold out
           </span>
         ) : product.badge ? (
-          <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider bg-white text-black shadow-sm">
+          <span className="absolute top-3 left-3 z-10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] bg-[#e8e6e1] text-black">
             {product.badge}
           </span>
         ) : discountPercent > 0 ? (
-          <span className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider bg-emerald-500 text-black shadow-sm">
-            {discountPercent}% OFF
+          <span className="absolute top-3 left-3 z-10 px-2 py-1 text-[10px] font-semibold tracking-[0.04em] bg-[#e8e6e1] text-black tabular-nums">
+            −{discountPercent}%
           </span>
         ) : null}
 
-        {/* Top-Right Floating Controls: Wishlist Heart & Quick View */}
-        <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
-          {/* Wishlist Heart */}
+        {/* Top-right controls: wishlist & quick view */}
+        <div className="absolute top-2 right-2 z-10 flex flex-col">
           <button
             type="button"
             onClick={handleWishlistClick}
-            aria-label="Toggle wishlist"
-            className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:scale-110 transition-transform cursor-pointer"
+            aria-label={isLiked ? 'Remove from wishlist' : 'Add to wishlist'}
+            aria-pressed={isLiked}
+            className="w-9 h-9 flex items-center justify-center text-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
           >
             <Heart
-              className={`w-3.5 h-3.5 transition-colors ${
-                isLiked ? 'fill-red-500 text-red-500' : 'text-neutral-300 hover:text-white'
+              className={`w-[18px] h-[18px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)] transition-transform duration-300 hover:scale-110 ${
+                isLiked ? 'fill-white text-white' : 'text-white/90'
               }`}
+              strokeWidth={1.5}
             />
           </button>
 
-          {/* Quick View Eye Button */}
           <button
             type="button"
             onClick={handleOpenQuickAdd}
-            className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:scale-110 opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-            title="Quick View & Add to Bag"
+            aria-label={`Quick view ${product.name || 'product'}`}
+            className="w-9 h-9 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-[18px] h-[18px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]" strokeWidth={1.5} />
           </button>
         </div>
 
-        {/* Quick Add To Bag Hover Button */}
+        {/* Quick add bar */}
         {!isProdOut && (
-          <div className="absolute inset-x-2.5 bottom-2.5 z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:translate-y-2 sm:group-hover:translate-y-0 transition-all duration-300">
+          <div className="absolute inset-x-0 bottom-0 z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 sm:translate-y-full sm:group-hover:translate-y-0 sm:focus-within:translate-y-0 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
             <button
               type="button"
               onClick={handleOpenQuickAdd}
-              className="w-full py-2.5 px-3 bg-white text-black hover:bg-neutral-200 text-[11px] font-bold uppercase tracking-widest flex items-center justify-center space-x-2 shadow-2xl backdrop-blur-md transition-all cursor-pointer"
+              className="w-full py-3 px-3 bg-[#e8e6e1]/95 text-black hover:bg-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-black"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>ADD TO BAG</span>
+              <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Add to bag</span>
             </button>
           </div>
         )}
       </div>
 
-      {/* Product Details Area (Title, Price, Fit, Color Swatches) */}
+      {/* Details: name, price, fit, colours */}
       <div className="flex flex-col flex-1 justify-between">
         <div>
-          {/* Title & Price Row */}
-          <div className="flex items-start justify-between gap-2 mb-1">
+          <div className="flex items-start justify-between gap-3 mb-1">
             <Link
               href={targetHref}
-              className="text-xs sm:text-sm font-semibold tracking-wide text-neutral-100 group-hover:text-white transition-colors truncate"
+              className="text-[13px] sm:text-sm font-medium text-[#e8e6e1] capitalize truncate hover:underline underline-offset-4 decoration-white/40"
               title={product.name}
             >
               {product.name}
             </Link>
-            <div className="flex items-baseline gap-1.5 flex-shrink-0 font-mono">
-              <span className="text-xs sm:text-sm font-bold text-neutral-100 whitespace-nowrap">
+            <div className="flex items-baseline gap-1.5 flex-shrink-0 tabular-nums">
+              <span className="text-[13px] sm:text-sm font-semibold text-[#e8e6e1] whitespace-nowrap">
                 {displayPrice}
               </span>
               {displayOriginalPrice && (
-                <span className="text-[10px] text-neutral-500 line-through whitespace-nowrap">
+                <span className="text-[11px] text-[#8a8d9b] line-through whitespace-nowrap">
                   {displayOriginalPrice}
                 </span>
               )}
             </div>
           </div>
 
-          {/* Fit / Category Subtitle + Interactive Color Swatches */}
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-neutral-400 font-light truncate">
+            <p className="text-xs text-[#8a8d9b] truncate">
               {product.fit || product.category || 'Oversized Fit'}
             </p>
 
-            {/* Colorway Swatch Dots */}
             {colorsList.length > 1 && (
-              <div className="flex items-center gap-1.5 flex-shrink-0">
+              <div className="flex items-center gap-2 flex-shrink-0">
                 {colorsList.map((c, idx) => {
                   const isSelected = activeColorIdx === idx;
                   const cHex = c.hex || '#0a0a0c';
@@ -220,10 +238,12 @@ export default function ProductCard({
                         e.stopPropagation();
                         setActiveColorIdx(idx);
                       }}
-                      className={`w-3 h-3 rounded-full border transition-all cursor-pointer ${
+                      aria-label={`Show ${c.name || 'colour'}`}
+                      aria-pressed={isSelected}
+                      className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                         isSelected
-                          ? 'ring-1 ring-white ring-offset-1 ring-offset-[#08080a] border-transparent scale-110'
-                          : 'border-white/30 opacity-70 hover:opacity-100 hover:scale-105'
+                          ? 'ring-1 ring-[#e8e6e1] ring-offset-2 ring-offset-[#08080a]'
+                          : 'ring-1 ring-white/25 opacity-80 hover:opacity-100'
                       }`}
                       style={{ backgroundColor: cHex }}
                       title={c.name}

@@ -9,9 +9,11 @@ import StorySection from '../components/StorySection';
 import TrustBadges from '../components/TrustBadges';
 import ShadowsDropSection from '../components/ShadowsDropSection';
 import EditorialManifesto from '../components/EditorialManifesto';
-import CrewTestimonials from '../components/CrewTestimonials';
 import QuickViewModal from '../components/QuickViewModal';
 import VideoModal from '../components/VideoModal';
+import CategoryMarquee from '../components/home/CategoryMarquee';
+import AllProductsSection from '../components/home/AllProductsSection';
+import CraftShowcase from '../components/home/CraftShowcase';
 import { useCart } from '@/context/CartContext';
 
 export default function Home() {
@@ -33,14 +35,25 @@ export default function Home() {
         onQuickView={(product) => setQuickViewProduct(product)}
       />
 
-      {/* Dynamic Homepage Sections configured from Admin */}
-      <DynamicSections
+      {/* Latest products, up to 4 × 5 */}
+      <AllProductsSection
         onAddToCart={addToCart}
         onQuickView={(product) => setQuickViewProduct(product)}
       />
 
-      {/* Brand Story Split Banner */}
-      <StorySection onOpenVideo={() => setIsVideoOpen(true)} />
+      {/* Category names band */}
+      <CategoryMarquee />
+
+      {/* Dynamic Homepage Sections configured from Admin, with the brand story
+          campaign placed after the first one */}
+      <DynamicSections
+        onAddToCart={addToCart}
+        onQuickView={(product) => setQuickViewProduct(product)}
+        interlude={<StorySection onOpenVideo={() => setIsVideoOpen(true)} />}
+      />
+
+      {/* Scroll-driven 3D craft showcase: black full-sleeve tee */}
+      <CraftShowcase />
 
       {/* Trust Badges Strip */}
       <TrustBadges />
@@ -50,9 +63,6 @@ export default function Home() {
 
       {/* Editorial Line-by-Line Philosophy Section */}
       <EditorialManifesto />
-
-      {/* Crew Testimonials Section */}
-      <CrewTestimonials />
 
       {/* Modals */}
       <QuickViewModal
