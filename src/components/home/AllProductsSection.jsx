@@ -45,7 +45,7 @@ export default function AllProductsSection({ onAddToCart, onQuickView }) {
   if (!loading && products.length === 0) return null;
 
   return (
-    <section className="bg-[#0e0e11] py-20 sm:py-24">
+    <section className="bg-[#08080a] py-20 sm:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeader title="New in" href="/shop" linkLabel="Shop all" />
 
