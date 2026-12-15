@@ -50,6 +50,7 @@ export default function CraftShowcase({ gsm = DEFAULT_GSM }) {
   const ringRef = useRef(null);
   const ringArcRef = useRef(null);
   const spotRef = useRef(null);
+  const fabricBgRef = useRef(null);
   const reticleRef = useRef(null);
   const degRef = useRef(null);
   const [loadState, setLoadState] = useState({ status: 'loading', progress: 0 });
@@ -82,9 +83,6 @@ export default function CraftShowcase({ gsm = DEFAULT_GSM }) {
     let pivot = null;
     let platform = null;
     let platformMats = null;
-    let ribbons = null;
-    let ribbonMat = null;
-    let ribbonKey = '';
     let lights = null;
     let THREE = null;
     let fitDist = 3; // distance that frames the whole shirt (close-up reference)
@@ -266,7 +264,6 @@ export default function CraftShowcase({ gsm = DEFAULT_GSM }) {
       camera.updateProjectionMatrix();
       frameFor(w, h);
       layoutPlatform();
-      layoutRibbons();
       renderFrame(performance.now());
     };
 
@@ -347,10 +344,15 @@ export default function CraftShowcase({ gsm = DEFAULT_GSM }) {
         }
       }
 
-      if (ribbons) {
-        // Slow drift tied to the turn; recede during close-ups so the weave owns the frame.
-        ribbons.position.x = shot.rotY * 0.05;
-        ribbonMat.opacity = (vw < 768 ? 0.4 : 1) * (0.45 + 0.55 * shot.wide) * (0.3 + 0.7 * reveal.v);
+      const fabricBg = fabricBgRef.current;
+      if (fabricBg) {
+        // Photorealistic silk waves: subtle scroll parallax & ambient float, receding on macro close-ups.
+        const ambient = reducedMotion ? 0 : Math.sin(t * 0.45) * 4;
+        const px = shot.rotY * 5 + ambient * 0.5;
+        const py = ambient;
+        const sc = 1.03 - 0.01 * shot.wide;
+        fabricBg.style.opacity = ((vw < 768 ? 0.5 : 0.96) * (0.42 + 0.58 * shot.wide) * (0.28 + 0.72 * reveal.v)).toFixed(3);
+        fabricBg.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
       }
 
       // DOM staging tracks the projected garment: spotlight, ring, macro reticle.
@@ -744,213 +746,6 @@ export default function CraftShowcase({ gsm = DEFAULT_GSM }) {
       return group;
     };
 
-    // Woven textile normal map: fine warp striations running along the cloth, a softer weft grain
-    // across it and slubby yarn irregularity, so the waves read as fabric rather than plastic.
-    const createStriationNormal = () => {
-      const w = 256;
-      const h = 512;
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const c = canvas.getContext('2d');
-      const img = c.createImageData(w, h);
-      const hash = (x, y) => {
-        const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-        return v - Math.floor(v);
-      };
-      const twoPi = Math.PI * 2;
-      const height = (x, y) => {
-        const u = x / w;
-        const v = y / h;
-        const warp = Math.sin(v * twoPi * 90 + Math.sin(u * twoPi * 3) * 0.8) * 0.5 + Math.sin(v * twoPi * 23 + 1.7) * 0.25;
-        const weft = Math.sin(u * twoPi * 64) * 0.12;
-        const slub = Math.sin(u * twoPi * 2 + v * twoPi * 7) * 0.15;
-        return warp + weft + slub + (hash(x, y) - 0.5) * 0.18;
-      };
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const dx = (height((x + 1) % w, y) - height((x - 1 + w) % w, y)) * 0.5;
-          const dy = (height(x, (y + 1) % h) - height(x, (y - 1 + h) % h)) * 0.5;
-          const len = Math.hypot(dx, dy, 1);
-          const p = (y * w + x) * 4;
-          img.data[p] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
-          img.data[p + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
-          img.data[p + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
-          img.data[p + 3] = 255;
-        }
-      }
-      c.putImageData(img, 0, 0);
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      return tex;
-    };
-
-    // Feathered ends (along the cloth) and a soft fade on its trailing edge.
-    const createRibbonAlpha = () => {
-      const size = 256;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const c = canvas.getContext('2d');
-      const along = c.createLinearGradient(0, 0, size, 0);
-      along.addColorStop(0, '#000');
-      along.addColorStop(0.2, '#fff');
-      along.addColorStop(0.78, '#fff');
-      along.addColorStop(1, '#000');
-      c.fillStyle = along;
-      c.fillRect(0, 0, size, size);
-      c.globalCompositeOperation = 'multiply';
-      const across = c.createLinearGradient(0, 0, 0, size);
-      across.addColorStop(0, '#fff');
-      across.addColorStop(0.7, '#fff');
-      across.addColorStop(1, '#000');
-      c.fillStyle = across;
-      c.fillRect(0, 0, size, size);
-      return new THREE.CanvasTexture(canvas);
-    };
-
-    // Champagne light caught along the leading edge of the cloth, strongest mid-length.
-    const createRibbonEdgeLight = () => {
-      const size = 256;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const c = canvas.getContext('2d');
-      const img = c.createImageData(size, size);
-      for (let y = 0; y < size; y++) {
-        const v = y / size;
-        const band = 0.8 * Math.exp(-Math.pow((v - 0.07) / 0.05, 2)) + 0.2 * Math.exp(-Math.pow((v - 0.22) / 0.08, 2));
-        for (let x = 0; x < size; x++) {
-          const u = x / size;
-          const along = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.12) / 0.76))), 1.5);
-          const k = Math.round(Math.min(1, band * along) * 255);
-          const p = (y * size + x) * 4;
-          img.data[p] = k;
-          img.data[p + 1] = k;
-          img.data[p + 2] = k;
-          img.data[p + 3] = 255;
-        }
-      }
-      c.putImageData(img, 0, 0);
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    };
-
-    /*
-     * Flowing black fabric, lit by the same studio rig. It lives in camera space (a child of the camera
-     * at a fixed depth) so it stays a stable backdrop through every zoom. Curves are authored in screen
-     * units: x in [-aspect, aspect], y in [-1, 1]. Kept to the corners so the garment stays clear.
-     */
-    const RIBBON_DEPTH = 12;
-    const RIBBON_DEFS = (A) => [
-      // bottom-left: sweeps in from the left and sinks behind the floor line
-      { p: [[-A - 0.5, -0.12, -0.3], [-A + 0.55, 0.02, 0.35], [-A * 0.42, -0.86, -0.25], [-0.12, -1.18, 0.1]], w: 0.6, twist: [0.25, 0.75], folds: 3, phase: 0 },
-      // upper-right: falls from the top corner and exits right
-      { p: [[A * 0.32, 1.3, -0.3], [A * 0.68, 0.98, 0.35], [A * 0.8, 0.62, -0.2], [A + 0.5, 0.56, 0.1]], w: 0.48, twist: [-0.3, 0.45], folds: 2.5, phase: 1.3 },
-      // bottom-right: rises out of the floor toward the right edge
-      { p: [[A * 0.28, -1.25, 0.2], [A * 0.6, -0.98, -0.25], [A * 0.86, -0.62, 0.3], [A + 0.5, -0.52, -0.1]], w: 0.55, twist: [0.55, -0.25], folds: 3, phase: 2.4 },
-    ];
-    const bez = (p, t, k) => {
-      const u = 1 - t;
-      return u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k];
-    };
-    const buildRibbonGeometry = ({ p, w, twist, folds, phase }, lenSeg, widSeg) => {
-      const verts = [];
-      const uvs = [];
-      const idx = [];
-      for (let i = 0; i <= lenSeg; i++) {
-        const s = i / lenSeg;
-        const cx = bez(p, s, 0);
-        const cy = bez(p, s, 1);
-        const cz = bez(p, s, 2);
-        const e = 1e-3;
-        let tx = bez(p, Math.min(1, s + e), 0) - bez(p, Math.max(0, s - e), 0);
-        let ty = bez(p, Math.min(1, s + e), 1) - bez(p, Math.max(0, s - e), 1);
-        const tl = Math.hypot(tx, ty) || 1;
-        tx /= tl;
-        ty /= tl;
-        const theta = twist[0] + (twist[1] - twist[0]) * (s * s * (3 - 2 * s));
-        const width = w * (0.6 + 0.4 * Math.sin(Math.PI * s));
-        // cross-direction: in-plane perpendicular rotated about the tangent by theta
-        const bx = -ty * Math.cos(theta);
-        const by = tx * Math.cos(theta);
-        const bz = Math.sin(theta);
-        // surface normal = tangent × cross-direction (folds are pushed along it)
-        const nx = ty * bz;
-        const ny = -tx * bz;
-        const nz = tx * by - ty * bx;
-        for (let j = 0; j <= widSeg; j++) {
-          const v = j / widSeg;
-          const o = (v - 0.5) * width;
-          // natural drapery: broad billows plus a few finer folds that drift, merge and soften
-          // along the length; the free edges flutter slightly more than the middle
-          const billow = Math.sin(v * Math.PI * folds + s * 4.2 + phase);
-          const fine = Math.sin(v * Math.PI * 2 * folds * 1.7 - s * 6.3 + phase * 1.7) * (0.5 + 0.5 * Math.sin(s * 9 + phase));
-          const edge = Math.pow(Math.abs(v - 0.5) * 2, 2);
-          const fold = billow * 0.7 + fine * 0.22 + Math.sin(s * 11 + phase) * edge * 0.35;
-          const amp = width * 0.085 * (0.35 + 0.65 * Math.sin(Math.PI * s));
-          verts.push(cx + bx * o + nx * fold * amp, cy + by * o + ny * fold * amp, cz + bz * o + nz * fold * amp);
-          uvs.push(s, v);
-        }
-      }
-      for (let i = 0; i < lenSeg; i++) {
-        for (let j = 0; j < widSeg; j++) {
-          const a = i * (widSeg + 1) + j;
-          const b = a + widSeg + 1;
-          idx.push(a, b, a + 1, b, b + 1, a + 1);
-        }
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      return g;
-    };
-    const layoutRibbons = () => {
-      if (!ribbons || !camera) return;
-      const A = camera.aspect;
-      const lenSeg = vw < 768 ? 90 : 160;
-      const k = `${A.toFixed(3)}:${lenSeg}`;
-      if (k === ribbonKey) return;
-      ribbonKey = k;
-      ribbons.children.forEach((m) => m.geometry.dispose());
-      ribbons.clear();
-      const narrow = A < 1 ? 0.55 : 1; // keep the cloth slender on portrait screens
-      RIBBON_DEFS(A).forEach((def) => ribbons.add(new THREE.Mesh(buildRibbonGeometry({ ...def, w: def.w * narrow }, lenSeg, 48), ribbonMat)));
-      const halfH = RIBBON_DEPTH * Math.tan(THREE.MathUtils.degToRad(vFov / 2));
-      ribbons.scale.setScalar(halfH);
-      ribbons.position.set(0, 0, -RIBBON_DEPTH);
-    };
-    const buildRibbons = () => {
-      const striations = createStriationNormal();
-      striations.repeat.set(3, 2);
-      ribbonMat = new THREE.MeshPhysicalMaterial({
-        color: '#070708',
-        roughness: 0.62,
-        metalness: 0,
-        specularIntensity: 0.15,
-        sheen: 1,
-        sheenRoughness: 0.5,
-        sheenColor: new THREE.Color('#2a2826'),
-        normalMap: striations,
-        normalScale: new THREE.Vector2(0.4, 0.4),
-        alphaMap: createRibbonAlpha(),
-        emissive: new THREE.Color('#b59b66'),
-        emissiveMap: createRibbonEdgeLight(),
-        emissiveIntensity: 0.2,
-        envMapIntensity: 0.3,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      ribbons = new THREE.Group();
-      ribbons.renderOrder = -1;
-      return ribbons;
-    };
-
     (async () => {
       const [threeMod, { GLTFLoader }, { RoomEnvironment }, { RectAreaLightUniformsLib }] = await Promise.all([
         import('three'),
@@ -1019,9 +814,6 @@ export default function CraftShowcase({ gsm = DEFAULT_GSM }) {
       platform = buildPlatform();
       platform.visible = false;
       scene.add(platform);
-      scene.add(camera); // camera-space backdrop needs the camera in the graph
-      camera.add(buildRibbons());
-      layoutRibbons();
 
       resizeObserver = new ResizeObserver(resize);
       resizeObserver.observe(host);
@@ -1138,6 +930,28 @@ export default function CraftShowcase({ gsm = DEFAULT_GSM }) {
         className={`${reducedMotion ? 'relative' : 'sticky top-0'} h-[100svh] min-h-[560px] w-full overflow-hidden`}
         style={{ background: 'radial-gradient(85% 70% at 50% 44%, #131315 0%, #0b0b0d 48%, #060607 100%)' }}
       >
+        {/* photorealistic flowing black silk backdrop waves */}
+        <div
+          ref={fabricBgRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform"
+          style={{
+            opacity: 0.3,
+            mixBlendMode: 'screen',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
+            maskImage:
+              'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
+          }}
+        >
+          <img
+            src="/images/craft-silk-waves.jpg"
+            alt=""
+            className="h-full w-full select-none object-cover object-center"
+            style={{ filter: 'brightness(0.94) contrast(1.18)' }}
+          />
+        </div>
+
         {/* backdrop spotlight: positioned on the projected garment by the render loop */}
         <div
           ref={spotRef}
