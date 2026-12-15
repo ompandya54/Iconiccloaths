@@ -12,6 +12,7 @@ export async function middleware(request) {
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/images') ||
+    pathname.startsWith('/models') ||
     pathname.startsWith('/favicon.ico')
   ) {
     return NextResponse.next();
@@ -27,7 +28,52 @@ export async function middleware(request) {
     return await apiMiddleware(request);
   }
 
-  // 4. Dispatch Customer / User requests to userMiddleware
+  // 4. Coming Soon gate: controlled via COMING_SOON=true, with optional PREVIEW_SECRET bypass
+  const comingSoon = process.env.COMING_SOON === 'true';
+  const previewSecret = process.env.PREVIEW_SECRET || '';
+  const previewParam = request.nextUrl.searchParams.get('preview');
+
+  if (previewParam === 'exit') {
+    const cleanUrl = request.nextUrl.clone();
+    cleanUrl.searchParams.delete('preview');
+    const res = NextResponse.redirect(cleanUrl);
+    res.cookies.delete('iconic_preview');
+    return res;
+  }
+
+  if (previewSecret && previewParam === previewSecret) {
+    const cleanUrl = request.nextUrl.clone();
+    cleanUrl.searchParams.delete('preview');
+    const res = NextResponse.redirect(cleanUrl);
+    res.cookies.set('iconic_preview', previewSecret, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60,
+    });
+    return res;
+  }
+
+  const hasPreviewCookie = previewSecret && request.cookies.get('iconic_preview')?.value === previewSecret;
+
+  if (comingSoon && !hasPreviewCookie) {
+    if (pathname !== '/coming-soon') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/coming-soon';
+      url.search = '';
+      return NextResponse.redirect(url, 307);
+    }
+    return NextResponse.next();
+  }
+
+  if (!comingSoon && pathname === '/coming-soon') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/';
+    url.search = '';
+    return NextResponse.redirect(url, 307);
+  }
+
+  // 5. Dispatch Customer / User requests to userMiddleware
   return await userMiddleware(request);
 }
 
