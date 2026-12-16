@@ -9,10 +9,10 @@ import SearchModal from './SearchModal';
 
 export default function StoreShell({ children }) {
   const pathname = usePathname();
-  const hideChrome = pathname?.startsWith('/admin') || pathname?.startsWith('/coming-soon');
+  const isAdmin = pathname?.startsWith('/admin');
 
-  // Do not render public storefront navbar, footer, or cart drawer on /admin or /coming-soon
-  if (hideChrome) {
+  // If on /admin, do not render public storefront navbar, footer, or cart drawer
+  if (isAdmin) {
     return <>{children}</>;
   }
 
